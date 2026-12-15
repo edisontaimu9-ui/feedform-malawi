@@ -1,0 +1,79 @@
+# FeedForm Malawi — Database Design
+
+Status: design only (Phase 0). Implemented as SQLAlchemy models + Alembic migrations in Phase 1 (core) and Phases 2/6/7/8 (as features arrive). PostgreSQL. All tables: `id` (bigint identity PK), `created_at`, `updated_at`; soft-delete (`is_active`) where history matters.
+
+## 1. Entity-relationship overview
+```
+species 1─* production_categories 1─* feeding_stages
+nutrients (code, unit, basis)
+data_sources
+ingredient_categories 1─* ingredients
+ingredients 1─* ingredient_nutrient_values *─1 nutrients
+                                           *─1 data_sources
+suppliers 1─* supplier_ingredient_prices *─1 ingredients
+currencies 1─* supplier_ingredient_prices
+nutritional_specifications *─1 feeding_stages, *─1 data_sources
+nutritional_specifications 1─* specification_requirements *─1 nutrients
+formulations *─1 nutritional_specifications, *─1 feeding_stages
+formulations 1─* formulation_ingredients *─1 ingredients
+formulations 1─* formulation_nutrient_results *─1 nutrients
+formulations 1─* optimisation_runs
+formulations 1─* formulation_reports
+users 1─* user_settings
+```
+
+## 2. Tables
+
+### Reference / structure
+**species** — `code` (unique, e.g. `poultry`), `name`.
+**production_categories** — `species_id` FK, `code` (e.g. `broiler`), `name`; unique(species_id, code).
+**feeding_stages** — `production_category_id` FK, `code` (`starter|grower|finisher`), `name`, `sort_order`, optional `typical_start_day`/`typical_end_day` (nullable, only if sourced); unique(production_category_id, code). Layers/ruminants later = new rows.
+**currencies** — `code` PK (ISO 4217, `MWK` default), `name`, `symbol`, `minor_units`.
+**ingredient_categories** — `code`, `name`, `sort_order`. Seeded: energy_source, protein_source, oil_fat, mineral_source, amino_acid_supplement, vitamin_mineral_premix, other_additive.
+
+### Nutrient definitions
+**nutrients** — `code` (unique, e.g. `cp`, `me_poultry`, `ca`, `p_total`, `p_avail`, `lys_total`, `lys_dig`, `met_dig`, `metcys_dig`, `thr_dig`, `trp_total`, `fibre_crude`, `fat`, `moisture`, `na`), `name`, `unit` (`pct`, `kcal_per_kg`, `mj_per_kg`, `mg_per_kg`, `iu_per_kg`), `basis` enum (`not_applicable`, `total`, `digestible_true_ileal`, `digestible_standardised_ileal`, `digestible_apparent_ileal`, `available`), `nutrient_group`, `display_order`, `species_specific` bool.
+Design point: digestible and total forms of an amino acid are **separate nutrient rows**. A specification requirement for `lys_dig` can only be evaluated against ingredient values for `lys_dig`; there is no code path that substitutes total for digestible. Missing → flagged, not estimated.
+
+### Provenance
+**data_sources** — `source_type` enum (`laboratory`, `published_reference`, `supplier_provided`, `user_estimate`), `title`, `publisher`, `publication_year`, `edition`, `url`, `citation_text`, `lab_name`, `sample_reference`, `analysis_date`, `notes`.
+Verification status of a value is derived from its source type plus an explicit `verification_status` enum on the value row (`verified`, `unverified`, `estimated`).
+
+### Ingredients
+**ingredients** — `category_id` FK, `name` (unique among active), `description`, `availability_status` enum (`available`, `limited`, `unavailable`), `default_min_inclusion_pct`, `default_max_inclusion_pct` (CHECK 0 ≤ min ≤ max ≤ 100), `max_inclusion_rationale` (text: safety/ANF/aflatoxin note), `quality_notes`, `is_active`.
+**ingredient_nutrient_values** — `ingredient_id`, `nutrient_id`, `species_id` (NULL = species-independent; set for species-specific values such as ME), `value` NUMERIC(12,4) CHECK ≥ 0, `data_source_id` FK NOT NULL, `verification_status`, `analysis_date`, `is_selected` bool, `notes`.
+- Multiple competing values per nutrient allowed (different sources); exactly one `is_selected` per (ingredient, nutrient, species) via partial unique index. The optimiser/calculator uses the selected value and reports its source.
+- Moisture is stored like any nutrient; values are as-fed unless the nutrient basis says otherwise.
+
+### Suppliers and prices
+**suppliers** — `name`, `contact_person`, `phone`, `email`, `address`, `district`, `notes`, `is_active`.
+**supplier_ingredient_prices** — `supplier_id`, `ingredient_id`, `price_per_kg` NUMERIC(14,4) CHECK > 0, `currency_code` FK, `transport_cost_per_kg` (default 0), `min_order_kg`, `available_quantity_kg` (nullable), `availability_status`, `effective_from` date, `effective_to` date NULL, `notes`. A price change closes the previous row and inserts a new one (history preserved). Partial unique index: one open row per (supplier, ingredient).
+Ingredient "current price" used in formulation = chosen supplier price (+ transport if included), resolved by a documented rule in Phase 8; before then, a single manual price entry via the same table.
+
+### Specifications
+**nutritional_specifications** — `name`, `feeding_stage_id` FK, `breed_or_strain` (nullable), `data_source_id` FK NOT NULL, `publication_year`, `version`, `status` enum (`draft`, `approved`, `archived`), `is_user_edited` bool, `notes`. unique(name, version).
+**specification_requirements** — `specification_id`, `nutrient_id`, `min_value`, `target_value`, `max_value` (all nullable, at least one non-null, CHECK min ≤ target ≤ max where present), `notes`. unique(specification_id, nutrient_id). Absent row = no requirement (never an invented default).
+Also supports ratio constraints later (e.g. Ca:avP) via a `specification_ratios` table added in Phase 6 if needed (decision then).
+
+### Formulations
+**formulations** — `name`, `description`, `feeding_stage_id`, `specification_id` (nullable for manual drafts), `batch_size_kg` CHECK > 0, `method` enum (`manual`, `pearson`, `optimised`), `status` enum (`draft`, `saved`, `archived`), `currency_code`, `total_cost`, `cost_per_kg`, `adequacy_status` enum (`meets`, `fails`, `incomplete_data`, `not_evaluated`), `created_by`.
+**formulation_ingredients** — `formulation_id`, `ingredient_id`, `quantity_kg` CHECK ≥ 0, `inclusion_pct`, `price_per_kg_snapshot`, `supplier_id` (nullable), `min_inclusion_pct_used`, `max_inclusion_pct_used`. Price and limits are **snapshots** so old formulations stay reproducible when prices change. unique(formulation_id, ingredient_id).
+**formulation_nutrient_results** — `formulation_id`, `nutrient_id`, `calculated_value`, `requirement_status` enum (`meets`, `below_min`, `above_max`, `no_requirement`, `missing_data`), `missing_ingredient_ids` (int[]), `lowest_verification_status`. Computed snapshot, stored so reports match what the user saw.
+
+### Optimisation and reporting
+**optimisation_runs** — `formulation_id` (nullable until saved), `status` enum (`optimal`, `infeasible`, `unbounded`, `error`), `solver_name`, `solver_version`, `solver_message`, `objective_value`, `input_snapshot` JSONB (ingredients, values, prices, limits, spec; full reproducibility), `result_snapshot` JSONB (quantities, duals/binding constraints, margins), `infeasibility_diagnosis` JSONB, `duration_ms`, `created_at`. JSONB is deliberate here: an immutable audit snapshot, not queried field-by-field.
+**formulation_reports** — `formulation_id`, `format` (`pdf`), `file_path`/`storage_key`, `file_sha256`, `generated_at`, `generated_by`, `calculation_version`.
+
+### Users and settings
+**users** — `email` (unique), `display_name`, `password_hash`, `role` enum (`admin`, `nutritionist`, `viewer`), `is_active`. (Exact auth approach pending approval — ARCHITECTURE.md §10.1.)
+**user_settings** — `user_id`, `key`, `value` (text, typed by key registry in code); unique(user_id, key). Initial keys: `default_currency` (MWK), `default_batch_size_kg`, `decimal_places`, `include_transport_in_price`.
+
+## 3. Constraints and indexes (planned)
+- FKs with `ON DELETE RESTRICT` for anything referenced by saved formulations (ingredients, nutrients, specifications); deleting an in-use ingredient is blocked → deactivate instead (implements "delete with safeguards").
+- Unique: nutrient code, ingredient active name, spec (name, version).
+- Partial unique: selected nutrient value; open supplier price.
+- Indexes: `ingredient_nutrient_values(ingredient_id, nutrient_id)`, `supplier_ingredient_prices(ingredient_id, effective_to)`, `formulation_ingredients(formulation_id)`, `formulations(feeding_stage_id, created_at)`, `optimisation_runs(formulation_id)`, trigram/ILIKE index on ingredient name for search.
+- CHECKs for non-negative values, 0–100 percentages, min ≤ max.
+
+## 4. Future expansion
+New species/category/stage = new rows in `species`, `production_categories`, `feeding_stages`; species-specific nutrients use `nutrients.species_specific` and `ingredient_nutrient_values.species_id`. No schema change needed to add layers, turkeys, pigs or ruminants (ruminant-specific nutrients, e.g. NDF, = new `nutrients` rows).

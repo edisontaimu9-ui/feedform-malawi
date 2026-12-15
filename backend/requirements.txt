@@ -1,0 +1,12 @@
+# Runtime dependencies (versions to be pinned in Phase 1 after install + test)
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+sqlalchemy
+alembic
+psycopg[binary]
+scipy
+numpy
+reportlab
+openpyxl
