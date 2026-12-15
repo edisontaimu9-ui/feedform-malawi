@@ -1,6 +1,6 @@
 # FeedForm Malawi — Database Design
 
-Status: design only (Phase 0). Implemented as SQLAlchemy models + Alembic migrations in Phase 1 (core) and Phases 2/6/7/8 (as features arrive). PostgreSQL. All tables: `id` (bigint identity PK), `created_at`, `updated_at`; soft-delete (`is_active`) where history matters.
+Status: Phase 1 tables implemented (see below); remaining tables are design only. Implemented as SQLAlchemy models + Alembic migrations in Phase 1 (core) and Phases 2/6/7/8 (as features arrive). PostgreSQL. All tables: `id` (bigint identity PK), `created_at`, `updated_at`; soft-delete (`is_active`) where history matters.
 
 ## 1. Entity-relationship overview
 ```
@@ -19,7 +19,7 @@ formulations 1─* formulation_ingredients *─1 ingredients
 formulations 1─* formulation_nutrient_results *─1 nutrients
 formulations 1─* optimisation_runs
 formulations 1─* formulation_reports
-users 1─* user_settings
+(deferred to Phase 10) users 1─* user_settings
 ```
 
 ## 2. Tables
@@ -65,8 +65,16 @@ Also supports ratio constraints later (e.g. Ca:avP) via a `specification_ratios`
 **formulation_reports** — `formulation_id`, `format` (`pdf`), `file_path`/`storage_key`, `file_sha256`, `generated_at`, `generated_by`, `calculation_version`.
 
 ### Users and settings
+**Phase 1 as built:** `app_settings` (`key` unique, `value` text; typed and validated in `settings_service`). Keys: `default_currency` (must exist in `currencies`), `default_batch_size_kg` (application default, 0 < x ≤ 1,000,000), `decimal_places` (0–6), `include_transport_in_price`. Defaults apply when no row exists. `users` and per-user settings are deferred to Phase 10 (nullable `user_id` will be added then).
+
+Original design for Phase 10:
 **users** — `email` (unique), `display_name`, `password_hash`, `role` enum (`admin`, `nutritionist`, `viewer`), `is_active`. (Exact auth approach pending approval — ARCHITECTURE.md §10.1.)
 **user_settings** — `user_id`, `key`, `value` (text, typed by key registry in code); unique(user_id, key). Initial keys: `default_currency` (MWK), `default_batch_size_kg`, `decimal_places`, `include_transport_in_price`.
+
+## 2a. Implemented in Phase 1 (migrations 0001–0002)
+Tables: `species`, `production_categories`, `feeding_stages`, `currencies`, `ingredient_categories`, `nutrients`, `app_settings`. Constraint names follow a fixed naming convention. CHECKs: nutrient `unit`/`basis`/`group` vocabularies, stage day range. FKs are `ON DELETE RESTRICT`.
+Seed (0002), structure only: species `poultry`; category `broiler`; stages `starter`, `grower`, `finisher` (typical days left NULL — to be filled only from a cited source); currency `MWK`; 7 ingredient categories; 22 nutrient definitions (energy, proximate, minerals, 9 total amino acids). No values, prices or requirements. Digestible amino-acid definitions are deferred until the Ross 308 document basis is confirmed.
+Not yet built (later phases): `data_sources`, `ingredients`, `ingredient_nutrient_values`, suppliers/prices, specifications, formulations, optimisation runs, reports.
 
 ## 3. Constraints and indexes (planned)
 - FKs with `ON DELETE RESTRICT` for anything referenced by saved formulations (ingredients, nutrients, specifications); deleting an in-use ingredient is blocked → deactivate instead (implements "delete with safeguards").

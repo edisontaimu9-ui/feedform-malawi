@@ -1,0 +1,56 @@
+"""Application settings, loaded from environment variables (and an optional .env file)."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_PLACEHOLDER_PASSWORD = "change-me"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"), extra="ignore", case_sensitive=False
+    )
+
+    app_name: str = "FeedForm Malawi"
+    app_env: Literal["development", "test", "production"] = "development"
+    app_debug: bool = False
+    api_v1_prefix: str = "/api/v1"
+    database_url: str = (
+        f"postgresql+psycopg://feedform:{_PLACEHOLDER_PASSWORD}@localhost:5432/feedform"
+    )
+    cors_origins: str = "http://localhost:5173"
+    default_currency: str = "MWK"
+    reports_dir: str = "./reports_output"
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalise_database_url(cls, value: str) -> str:
+        """Accept provider-style URLs (postgres://, postgresql://) and use the psycopg 3 driver."""
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix) :]
+        if not value.startswith("postgresql+psycopg://"):
+            raise ValueError("DATABASE_URL must be a PostgreSQL URL")
+        return value
+
+    @model_validator(mode="after")
+    def _reject_placeholder_secrets_in_production(self) -> "Settings":
+        if self.app_env == "production" and _PLACEHOLDER_PASSWORD in self.database_url:
+            raise ValueError("DATABASE_URL still contains the placeholder password")
+        return self
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def docs_enabled(self) -> bool:
+        return self.app_env != "production"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

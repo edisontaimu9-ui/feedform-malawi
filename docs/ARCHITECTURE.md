@@ -65,9 +65,11 @@ Missing nutrient data is never defaulted to zero: calculations return a `missing
 ## 9. Security baseline (expanded in Phase 10)
 Input validation at the API edge, parameterised queries only (ORM), CORS allow-list, no secrets in repo, safe file handling for imports, request-size limits. Authentication/authorisation approach is an open decision (see §10).
 
-## 10. Open decisions requiring approval
-1. **Authentication**: AGENT.md requires "authorised users" for editing specifications and has user settings. Proposal: `users` + `roles` tables from Phase 1, simple token auth, single-organisation. Alternative: defer auth, single local user until Phase 10.
-2. **Local PostgreSQL**: Postgres is the target. If a developer environment cannot run Postgres, SQLAlchemy models stay portable, but migrations and tests are authoritative on Postgres only.
-3. **Version pinning**: dependencies are listed unpinned in Phase 0; versions are pinned after the first verified install in Phase 1.
-4. **Seed data policy**: only structural data (nutrient definitions, stages, categories, currencies) is seeded. **No ingredient nutrient values or requirements are seeded without a citation** entered by the user or approved by them.
-5. **Ingredient limits vs. specification limits**: inclusion limits live on the ingredient (global default) and may be overridden per formulation/run.
+## 10. Decisions (resolved at Phase 0 approval)
+1. **Authentication**: deferred to Phase 10. Phases 1–9 are a single-user application with no login. The design stays auth-ready: all writes go through services (a single place to add permission checks), settings live in `app_settings` (a nullable `user_id` column is added when users arrive), and `created_by`-style columns are added with the users migration.
+2. **PostgreSQL**: target database. Docker Compose provided; native and remote PostgreSQL supported purely through `DATABASE_URL` (see SETUP.md).
+3. **Version pinning**: done in Phase 1 for everything installed and verified (`backend/requirements*.txt`, `frontend/package-lock.json`). Scientific and reporting libraries are added, pinned, in the phase that first uses them.
+4. **Seed policy**: only structure is seeded — species, broiler category, feeding stages, MWK, ingredient categories and nutrient *definitions*. No ingredient nutrient values, prices or requirements are ever seeded. Any sample data must be labelled illustrative and must never be treated as validated formulation data.
+5. **Initial breed**: Ross 308. Phase 6 requirements come only from the official Aviagen documents once identified and reviewed (see NUTRITIONAL_REFERENCES.md). The model is breed-agnostic (`breed_or_strain` on specifications) so Cobb and others can be added as data.
+6. **Digestible amino acids**: nutrient definitions for digestible forms are *not* seeded in Phase 1. Their digestibility basis (e.g. standardised vs apparent ileal) must be taken from the cited Ross document, then added by migration. This prevents a wrong basis being baked in.
+7. **Ingredient vs specification limits**: inclusion limits live on the ingredient (global default) and may be overridden per formulation/run.

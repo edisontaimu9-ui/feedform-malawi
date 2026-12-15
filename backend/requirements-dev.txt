@@ -1,6 +1,6 @@
 -r requirements.txt
-pytest
-pytest-cov
-httpx
-ruff
-mypy
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0
+ruff==0.17.7
+mypy==2.4.1

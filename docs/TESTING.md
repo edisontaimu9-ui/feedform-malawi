@@ -1,6 +1,6 @@
 # FeedForm Malawi — Testing Strategy
 
-Status: strategy (Phase 0). Tests begin in Phase 1.
+Status: Phase 1 suites in place (backend pytest, frontend Vitest).
 
 ## Principles
 Every important calculation has automated tests; mathematical accuracy over UI polish; no phase is "complete" without its tests passing and reported.
@@ -23,5 +23,10 @@ GitHub Actions: backend lint+type+tests with Postgres service; frontend lint+typ
 ## Coverage targets
 Domain package: ≥ 95% line coverage. Overall: tracked, no regression.
 
-## Phase 0 result
-No code yet; no tests to run. Environment findings recorded in DEVELOPMENT_PROGRESS.md.
+## Safety rule for database tests
+The test fixture rebuilds the schema (drops `public`) via Alembic. It refuses to run unless `TEST_DATABASE_URL` names a database ending in `_test`.
+
+## Phase 1 results
+Backend: 45 tests, 100% line coverage of `app/`, ruff + mypy (strict) clean. Covers config/URL normalisation, error envelope, request IDs, health/readiness (incl. database-down and unmigrated-database paths), settings validation/persistence, seed contents, constraints, model↔migration drift, and migration downgrade/upgrade round-trip against real PostgreSQL 16.
+Frontend: 10 tests (API client error mapping, dashboard status, planned-module pages, not-found, safety notice); typecheck and production build pass; `npm audit` reports 0 vulnerabilities.
+Not verified in Phase 1: Docker image builds and the GitHub Actions workflow (no Docker or GitHub runner available in the build environment).

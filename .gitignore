@@ -19,3 +19,6 @@ coverage/
 reports_output/
 *.log
 .DS_Store
+.coverage
+htmlcov/
+*.tsbuildinfo

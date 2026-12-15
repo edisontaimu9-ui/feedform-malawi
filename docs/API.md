@@ -1,6 +1,6 @@
 # FeedForm Malawi — API Design
 
-Status: design only (Phase 0). Base path `/api/v1`. JSON. OpenAPI served by FastAPI at `/docs` (non-production).
+Status: Phase 1 endpoints implemented; later phases are design only. Base path `/api/v1`. JSON. OpenAPI served by FastAPI at `/docs` (non-production).
 
 ## 1. Conventions
 - **Versioning**: URL prefix `/api/v1`. Breaking changes → `/api/v2`.
@@ -15,7 +15,9 @@ Status: design only (Phase 0). Base path `/api/v1`. JSON. OpenAPI served by Fast
 - **Missing data**: responses always include `missing_data` and `data_quality` where nutrients are computed.
 
 ## 2. Endpoints by phase
-### Phase 1 — foundation
+### Phase 1 — foundation (IMPLEMENTED)
+Responses: `GET /health` → `{"status":"ok"}` · `GET /health/ready` → `{"status":"ready","database":"ok","schema_revision":"0002"}`, or 503 `SERVICE_UNAVAILABLE` (database unreachable, or schema not migrated) · `GET /meta/version` → `{app, version, api_version, environment}` · `GET /settings` → `{default_currency, default_batch_size_kg, decimal_places, include_transport_in_price}` · `PATCH /settings` partial update; unknown keys and out-of-range values → 422 `VALIDATION_ERROR`; unknown currency → 422 `DOMAIN_RULE_VIOLATION`. Every response carries `X-Request-ID`. All error responses use the standard envelope.
+
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Liveness (app up) |
@@ -83,5 +85,5 @@ Result shape: `status` (`optimal|infeasible|unbounded|error`), `formulation` (on
 | GET | `/formulations/{id}/reports`, `/reports/{rid}/download` | List / download |
 | GET | `/formulations/{id}/export?format=csv|xlsx` | Formulation export |
 
-## 3. Auth (pending approval)
-If approved: `POST /auth/login`, bearer token, role checks (`admin`, `nutritionist`, `viewer`) on write endpoints, specification edit restricted to authorised roles.
+## 3. Auth (deferred to Phase 10)
+Planned: `POST /auth/login`, bearer token, role checks (`admin`, `nutritionist`, `viewer`) on write endpoints, specification edit restricted to authorised roles.

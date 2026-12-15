@@ -1,0 +1,154 @@
+:root {
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --text: #1c2420;
+  --muted: #5b6760;
+  --border: #d9ded8;
+  --brand: #1f6f43;
+  --brand-contrast: #ffffff;
+  --ok-bg: #dff3e6;
+  --ok-fg: #14532d;
+  --warn-bg: #fdf0cf;
+  --warn-fg: #7a5200;
+  --bad-bg: #fbe0dd;
+  --bad-fg: #8a1c12;
+  --muted-bg: #e8ebe6;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121714;
+    --surface: #1a211d;
+    --text: #e6ebe7;
+    --muted: #9aa69f;
+    --border: #2b352f;
+    --brand: #4cc38a;
+    --brand-contrast: #0b1510;
+    --ok-bg: #173a27;
+    --ok-fg: #9be3bb;
+    --warn-bg: #3d3010;
+    --warn-fg: #f3d27a;
+    --bad-bg: #44201c;
+    --bad-fg: #ffb4aa;
+    --muted-bg: #252d28;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+h2 { font-size: 1.1rem; margin: 0; }
+a { color: var(--brand); }
+.muted { color: var(--muted); }
+
+.shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "top" "main" "foot";
+  padding-bottom: 3.5rem; /* room for bottom nav on mobile */
+}
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+.brand { font-weight: 700; font-size: 1.1rem; }
+.tagline { font-size: 0.85rem; opacity: 0.85; }
+.content { grid-area: main; padding: 1rem; max-width: 60rem; width: 100%; margin: 0 auto; }
+.footer {
+  grid-area: foot;
+  padding: 0.75rem 1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+
+.nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: flex;
+  overflow-x: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 10;
+}
+.nav-link {
+  flex: 1 0 auto;
+  padding: 0.85rem 0.9rem;
+  min-height: 3rem;
+  text-align: center;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.nav-link.active { color: var(--brand); font-weight: 700; box-shadow: inset 0 3px 0 var(--brand); }
+.label-long { display: none; }
+
+@media (min-width: 900px) {
+  .shell {
+    grid-template-columns: 14rem 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "top top" "nav main" "foot foot";
+    padding-bottom: 0;
+  }
+  .nav {
+    grid-area: nav;
+    position: static;
+    flex-direction: column;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+    padding: 0.5rem 0;
+  }
+  .nav-link { text-align: left; padding: 0.7rem 1.25rem; font-size: 0.95rem; }
+  .nav-link.active { box-shadow: inset 3px 0 0 var(--brand); }
+  .label-long { display: inline; }
+  .label-short { display: none; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0.5rem 0 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.module-list { padding-left: 1.2rem; margin: 0.5rem 0 0; }
+.btn {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.6; cursor: default; }
+.pill {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.pill-bad { background: var(--bad-bg); color: var(--bad-fg); }
+.pill-muted { background: var(--muted-bg); color: var(--muted); }
+.alert { border: 1px solid var(--bad-fg); border-radius: 0.5rem; padding: 0.75rem; background: var(--bad-bg); color: var(--bad-fg); }
+.alert p { margin: 0.4rem 0 0; }
