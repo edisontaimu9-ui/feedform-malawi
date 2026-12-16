@@ -98,3 +98,8 @@ Stages: **4A** pure engine + unit tests (done) · **4B** API (done) · **4C** sc
 - Tests: 254 backend tests with 100% line coverage of `app/`, 31 frontend tests; ruff, mypy strict, typecheck and build pass.
 - Known limitations: one nutrient and two ingredients only; no cost; results are not saved; the ingredient picker lists the first 200 active ingredients; Pearson sits off-screen in the bottom bar on narrow phones (swipe to reach it); decimal commas are rejected; Docker and CI not verified here.
 - Recommended next: Phase 5, multi-ingredient manual formulation.
+
+## Phase 5 — Manual multi-ingredient formulation: IN PROGRESS
+Stages: **5A** pure engine (done) · **5B** API · **5C** workspace screen · **5D** save formulations (migration) · **5E** hardening and phase report.
+
+**5A delivered:** `app/domain/formulation`: batch total check (tolerance under 1 g), per-nutrient status against caller-supplied min/max (inclusive, exact values) and an overall status. Missing data is never judged. No default requirements (Phase 6). No API, database or UI changes yet.
