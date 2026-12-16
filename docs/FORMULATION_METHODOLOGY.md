@@ -1,6 +1,6 @@
 # FeedForm Malawi — Formulation Methodology
 
-Status: planned methods (Phase 0). Each section is finalised and verified in the phase named.
+Status: section 1 implemented and verified (Phase 3, stage 3A); other sections are planned and are finalised in the phase named.
 
 ## 1. Weighted-average composition (Phase 3)
 For nutrient n over ingredients i with quantity q_i (kg) and nutrient value v_in (as-fed, in the nutrient's unit):
@@ -8,6 +8,15 @@ For nutrient n over ingredients i with quantity q_i (kg) and nutrient value v_in
 - Percent nutrients stay in %; ME in the unit stored (kcal/kg or MJ/kg) — no mixing; conversion only via a documented constant.
 - If any ingredient with q_i > 0 lacks a selected value for n, C_n is reported as **incomplete** with the list of missing ingredients. It is never computed by treating missing as zero.
 - Cost = Σ(q_i · price_i); cost/kg = cost / Σ q_i.
+
+Implementation notes (`backend/app/domain/nutrition`, no database or web dependencies):
+- All arithmetic is exact `Decimal`. Floats and booleans are refused as input; ints, numeric strings and Decimals are accepted. Negative or non-finite numbers, duplicate ingredients, empty batches and zero total weight raise `CalculationError` listing every problem.
+- A value of `0` is a real value. A nutrient with no selected value is *absent*. Ingredients with quantity 0 are ignored when deciding completeness.
+- Each nutrient result carries: exact `value`, rounded `display_value`, `status` (complete/incomplete), `missing_ingredients`, `covered_pct` (share of the batch weight that has data), `weakest_verification` (verified > unverified > estimated; the weakest among contributing values) and per-ingredient `contributions` (kg-weighted amount added to 1 kg of mixture, and its % share of the total when complete).
+- Rounding is applied only for display, half-up: % → 3 decimals, kcal/kg → 1, MJ/kg → 3, mg/kg and IU/kg → 1. Currency totals are rounded half-up to the currency's minor units (2 for MWK).
+- Cost: the caller supplies one price per ingredient (price resolution rules arrive with the service layer in stage 3B). If any ingredient in the batch has no price, cost is `incomplete` and no total is shown. Per-50 kg and per-100 kg costs are cost/kg × 50 and × 100.
+- The only unit conversion is kcal ↔ MJ with 1 kcal = 0.004184 MJ. Nutrients are never silently converted.
+- Inclusion % = q_i / Σq × 100 (exact; sums to 100).
 
 ## 2. Pearson Square (Phase 4)
 Two ingredients A, B with concentrations a, b of one nutrient; target t. Requires min(a,b) < t < max(a,b) (strict) else a validation error explaining the impossibility.

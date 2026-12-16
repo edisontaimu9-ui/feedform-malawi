@@ -61,3 +61,9 @@ See completion report in the chat hand-off; summary:
 - The value form lists the first 200 data sources.
 - Import never updates existing ingredient attributes; export does not carry which value is selected.
 - No ESLint yet; no browser-level (end-to-end) tests until Phase 10.
+
+## Phase 3 — Nutritional calculation engine: IN PROGRESS
+Stages: **3A** pure engine + unit tests (done) · **3B** service and API (load selected values and prices, resolve price rule, `POST /api/v1/calculations/analyse`, integration tests) · **3C** docs, hardening and phase report.
+
+**3A delivered:** `app/domain/nutrition` (models, units, engine): weighted-average composition for any nutrient code, missing-data handling (never zero), contribution reports, verification roll-up, inclusion %, cost (total, per kg, per 50 kg, per 100 kg), display rounding, kcal↔MJ constant. 37 unit tests, 100% coverage of the module; hand-calculated golden cases, rounding, invalid input, scaling and ordering invariants. See FORMULATION_METHODOLOGY.md section 1.
+**3A not yet done:** no database access or API (3B); no frontend (analysis UI arrives with Phase 5).

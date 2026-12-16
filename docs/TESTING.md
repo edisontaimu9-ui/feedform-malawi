@@ -32,3 +32,6 @@ The test fixture rebuilds the schema (drops `public`) via Alembic. It refuses to
 Phase 2 backend areas: ingredient CRUD/search/filter/sort/pagination, delete safeguards (confirmation, usage registry, deactivate), provenance rules for every source type, species scoping, selection semantics, supplier and price history, CSV import (dry-run, all-or-nothing, row errors, limits, unexpected-error rollback) and export (round-trip, formula-injection guard).
 Phase 2 frontend areas: missing-data rendering (never zero), provenance badges, status choices limited per source type, delete confirmation by typed name, server error display, import check/import flow.
 **Not verified:** Docker image builds and the GitHub Actions workflow (no Docker or runner available); the UI has not been exercised in a real browser (component tests with jsdom only).
+
+## Nutritional calculation engine (Phase 3A)
+`backend/tests/unit/test_nutrition_engine.py` — 37 tests, no database needed. Golden cases are computed by hand (CP 18 %, ME 2670 kcal/kg, Ca 3.908 %, cost 20 500 for a 100 kg batch, all invented test data). Also covers: zero vs missing values, incomplete nutrients and costs, zero-quantity ingredients, scaling and input-order invariance, half-up display rounding, currency minor units, verification roll-up, and rejection of negative, non-finite, float, duplicate and empty input.
