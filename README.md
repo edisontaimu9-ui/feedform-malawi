@@ -23,7 +23,7 @@ AGENT.md    Development instructions and phase plan
 See [docs/SETUP.md](docs/SETUP.md) (Docker, native or remote PostgreSQL).
 
 ## Documentation
-[Setup](docs/SETUP.md) · [CSV import format](docs/IMPORT_FORMAT.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [API](docs/API.md) · [Methodology](docs/FORMULATION_METHODOLOGY.md) · [References](docs/NUTRITIONAL_REFERENCES.md) · [Testing](docs/TESTING.md) · [Progress](docs/DEVELOPMENT_PROGRESS.md)
+[Setup](docs/SETUP.md) · [Deployment](docs/DEPLOYMENT.md) · [CSV import format](docs/IMPORT_FORMAT.md) · [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [API](docs/API.md) · [Methodology](docs/FORMULATION_METHODOLOGY.md) · [References](docs/NUTRITIONAL_REFERENCES.md) · [Testing](docs/TESTING.md) · [Progress](docs/DEVELOPMENT_PROGRESS.md)
 
 ## Safety notice
 A mathematically feasible formulation is not automatically safe or suitable for commercial feeding. Professional review is required before production use.
