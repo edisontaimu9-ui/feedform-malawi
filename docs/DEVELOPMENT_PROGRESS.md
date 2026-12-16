@@ -27,7 +27,7 @@ See completion report in the chat hand-off; summary:
 ## Task log
 - Phase 0: all deliverables created.
 
-## Phase 1 — Application foundation: COMPLETE (pending review)
+## Phase 1 — Application foundation: COMPLETE (approved)
 **Delivered**
 - Backend: FastAPI app factory, environment-based settings (remote PostgreSQL via `DATABASE_URL`, provider URL forms accepted, production guard against placeholder password), single error envelope with request IDs, health/readiness/version/settings endpoints, SQLAlchemy 2 base + naming convention, Alembic with migrations 0001 (schema) and 0002 (structural seed), layered package structure ready for domain code.
 - Database: 7 tables (species, production_categories, feeding_stages, currencies, ingredient_categories, nutrients, app_settings); seeded with structure only.
@@ -41,4 +41,23 @@ See completion report in the chat hand-off; summary:
 
 **Known limitations:** no ESLint yet (typecheck only); `StarletteDeprecationWarning` from the test client suggests a future `httpx2` migration; default batch size (100 kg) is an application default, not nutritional data.
 
-**Next:** Phase 2 (ingredient database) — only after Phase 1 review and approval.
+## Phase 2 — Ingredient database: COMPLETE (pending review)
+**Delivered**
+- Backend: data sources with provenance rules; ingredients (category, availability, inclusion limits with rationale, quality notes, active/inactive); sourced nutrient values with a single *selected* value per nutrient; completeness against the 13 core nutrients (missing is never zero); suppliers; supplier price records with history; CSV import (dry-run, all-or-nothing) and export; delete safeguards (confirmation + usage registry that later phases extend + deactivate).
+- Frontend: ingredient list (search, filters, sort, pagination; cards on phones), create/edit, detail with provenance per value, alternatives and "use this value", add/edit value with inline new data source, prices with history, suppliers page, data sources page, import/export page.
+- Database: migration 0003 (5 tables). No data seeded.
+- Docs: API, DATABASE, TESTING updated; new IMPORT_FORMAT.md.
+
+**Verified:** see TESTING.md (155 backend / 28 frontend tests, 100% backend coverage, strict typing, real PostgreSQL).
+**Not verified:** Docker/CI (still no runner); UI in a real browser.
+
+**Deviations from the plan:** (1) `analysis_date` moved from source to value. (2) CSV import takes a raw `text/csv` body instead of multipart (avoids a new dependency). (3) Permanent delete needs `confirm=true`. (4) Cross-supplier price comparison left to Phase 8 as planned. (5) Seed policy kept: no ingredient data seeded; one clearly marked illustrative CSV row is provided under docs/examples.
+
+**Known limitations / decisions for later phases**
+- Only **total** amino acids exist. Digestible amino acids can be added once the Ross 308 document basis is confirmed (Phase 6 groundwork).
+- An unset maximum inclusion is stored as NULL ("no limit recorded"); Phase 7 must decide how the optimiser handles ingredients with no recorded maximum.
+- The metabolisable-energy system (e.g. AMEn) is not a separate field; it is described by the nutrient definition and the cited source.
+- Deleting the selected value leaves that nutrient with no selected value (flagged as missing); no alternative is promoted automatically.
+- The value form lists the first 200 data sources.
+- Import never updates existing ingredient attributes; export does not carry which value is selected.
+- No ESLint yet; no browser-level (end-to-end) tests until Phase 10.

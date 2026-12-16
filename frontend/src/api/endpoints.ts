@@ -1,0 +1,86 @@
+import type {
+  Category,
+  Currency,
+  DataSource,
+  DataSourceInput,
+  IngredientDetail,
+  IngredientInput,
+  IngredientSummary,
+  ImportResult,
+  Nutrient,
+  NutrientValue,
+  Page,
+  Price,
+  Supplier,
+  SupplierInput,
+} from "../types/api";
+import { api, qs, requestText } from "./client";
+
+export const referenceApi = {
+  nutrients: () => api.get<Nutrient[]>("/nutrients"),
+  categories: () => api.get<Category[]>("/ingredient-categories"),
+  currencies: () => api.get<Currency[]>("/currencies"),
+};
+
+export interface IngredientQuery {
+  q?: string;
+  category_id?: string;
+  availability_status?: string;
+  status?: string;
+  incomplete?: string;
+  sort?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export const ingredientApi = {
+  list: (query: IngredientQuery) => api.get<Page<IngredientSummary>>(`/ingredients${qs({ ...query })}`),
+  get: (id: number) => api.get<IngredientDetail>(`/ingredients/${id}`),
+  create: (data: IngredientInput) => api.post<IngredientDetail>("/ingredients", data),
+  update: (id: number, data: Partial<IngredientInput>) =>
+    api.patch<IngredientDetail>(`/ingredients/${id}`, data),
+  deactivate: (id: number) => api.post<IngredientDetail>(`/ingredients/${id}/deactivate`),
+  reactivate: (id: number) => api.post<IngredientDetail>(`/ingredients/${id}/reactivate`),
+  remove: (id: number) => api.delete(`/ingredients/${id}?confirm=true`),
+  addValue: (id: number, data: Record<string, unknown>) =>
+    api.post<NutrientValue>(`/ingredients/${id}/nutrient-values`, data),
+  updateValue: (id: number, valueId: number, data: Record<string, unknown>) =>
+    api.patch<NutrientValue>(`/ingredients/${id}/nutrient-values/${valueId}`, data),
+  selectValue: (id: number, valueId: number) =>
+    api.post<NutrientValue>(`/ingredients/${id}/nutrient-values/${valueId}/select`),
+  deleteValue: (id: number, valueId: number) =>
+    api.delete(`/ingredients/${id}/nutrient-values/${valueId}`),
+  prices: (id: number, history: boolean) =>
+    api.get<Price[]>(`/ingredients/${id}/prices${qs({ history })}`),
+  addPrice: (id: number, data: Record<string, unknown>) =>
+    api.post<Price>(`/ingredients/${id}/prices`, data),
+  importCsv: (csv: string, validateOnly: boolean) =>
+    api.postCsv<ImportResult>(`/ingredients/import${qs({ validate_only: validateOnly })}`, csv),
+  exportCsv: (includeInactive: boolean) =>
+    requestText(`/ingredients/export${qs({ include_inactive: includeInactive })}`),
+  template: () => requestText("/ingredients/import-template"),
+};
+
+export const priceApi = {
+  update: (id: number, data: Record<string, unknown>) => api.patch<Price>(`/prices/${id}`, data),
+  remove: (id: number) => api.delete(`/prices/${id}`),
+};
+
+export const supplierApi = {
+  list: (query: { q?: string; status?: string; page?: number; page_size?: number }) =>
+    api.get<Page<Supplier>>(`/suppliers${qs(query)}`),
+  create: (data: SupplierInput) => api.post<Supplier>("/suppliers", data),
+  update: (id: number, data: Partial<SupplierInput>) => api.patch<Supplier>(`/suppliers/${id}`, data),
+  deactivate: (id: number) => api.post<Supplier>(`/suppliers/${id}/deactivate`),
+  reactivate: (id: number) => api.post<Supplier>(`/suppliers/${id}/reactivate`),
+  remove: (id: number) => api.delete(`/suppliers/${id}`),
+};
+
+export const sourceApi = {
+  list: (query: { q?: string; source_type?: string; page?: number; page_size?: number }) =>
+    api.get<Page<DataSource>>(`/data-sources${qs(query)}`),
+  create: (data: DataSourceInput) => api.post<DataSource>("/data-sources", data),
+  update: (id: number, data: Partial<DataSourceInput>) =>
+    api.patch<DataSource>(`/data-sources/${id}`, data),
+  remove: (id: number) => api.delete(`/data-sources/${id}`),
+};

@@ -36,6 +36,11 @@ class DomainRuleViolation(AppError):
     code = "DOMAIN_RULE_VIOLATION"
 
 
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    code = "PAYLOAD_TOO_LARGE"
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "SERVICE_UNAVAILABLE"

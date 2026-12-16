@@ -24,3 +24,170 @@ export interface VersionInfo {
   api_version: string;
   environment: string;
 }
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
+export type SourceType = "laboratory" | "published_reference" | "supplier_provided" | "user_estimate";
+export type VerificationStatus = "verified" | "unverified" | "estimated";
+export type Availability = "available" | "limited" | "unavailable";
+
+export interface Nutrient {
+  id: number;
+  code: string;
+  name: string;
+  unit: string;
+  basis: string;
+  nutrient_group: string;
+  display_order: number;
+  species_specific: boolean;
+  description: string | null;
+}
+
+export interface Category {
+  id: number;
+  code: string;
+  name: string;
+  sort_order: number;
+}
+
+export interface Currency {
+  code: string;
+  name: string;
+  symbol: string;
+  minor_units: number;
+}
+
+export interface DataSource {
+  id: number;
+  source_type: SourceType;
+  title: string;
+  publisher: string | null;
+  publication_year: number | null;
+  edition: string | null;
+  url: string | null;
+  citation_text: string | null;
+  lab_name: string | null;
+  sample_reference: string | null;
+  notes: string | null;
+}
+
+export type DataSourceInput = Partial<Omit<DataSource, "id">> & {
+  source_type: SourceType;
+  title: string;
+};
+
+export interface NutrientValue {
+  id: number;
+  nutrient: Nutrient;
+  species_id: number | null;
+  value: number;
+  data_source: DataSource;
+  verification_status: VerificationStatus;
+  analysis_date: string | null;
+  is_selected: boolean;
+  notes: string | null;
+}
+
+export interface NutrientEntry {
+  nutrient: Nutrient;
+  status: "ok" | "missing" | "no_selected_value";
+  selected: NutrientValue | null;
+  alternatives: NutrientValue[];
+}
+
+export interface IngredientSummary {
+  id: number;
+  name: string;
+  category: Category;
+  availability_status: Availability;
+  is_active: boolean;
+  default_min_inclusion_pct: number | null;
+  default_max_inclusion_pct: number | null;
+  cp: number | null;
+  me_poultry: number | null;
+  missing_core_count: number;
+  updated_at: string;
+}
+
+export interface IngredientDetail {
+  id: number;
+  name: string;
+  category: Category;
+  description: string | null;
+  availability_status: Availability;
+  is_active: boolean;
+  default_min_inclusion_pct: number | null;
+  default_max_inclusion_pct: number | null;
+  max_inclusion_rationale: string | null;
+  quality_notes: string | null;
+  created_at: string;
+  updated_at: string;
+  nutrients: NutrientEntry[];
+  missing_core_nutrients: string[];
+  core_complete: boolean;
+}
+
+export interface IngredientInput {
+  name: string;
+  category_id: number;
+  description?: string | null;
+  availability_status: Availability;
+  default_min_inclusion_pct?: number | null;
+  default_max_inclusion_pct?: number | null;
+  max_inclusion_rationale?: string | null;
+  quality_notes?: string | null;
+}
+
+export interface Supplier {
+  id: number;
+  name: string;
+  contact_person: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  district: string | null;
+  notes: string | null;
+  is_active: boolean;
+}
+
+export type SupplierInput = Partial<Omit<Supplier, "id" | "is_active">> & { name: string };
+
+export interface Price {
+  id: number;
+  ingredient_id: number;
+  supplier: Supplier;
+  price_per_kg: string;
+  currency_code: string;
+  transport_cost_per_kg: string;
+  min_order_kg: number | null;
+  available_quantity_kg: number | null;
+  availability_status: Availability;
+  effective_from: string;
+  effective_to: string | null;
+  notes: string | null;
+}
+
+export interface RowIssue {
+  row: number;
+  column: string | null;
+  issue: string;
+}
+
+export interface ImportResult {
+  validate_only: boolean;
+  committed: boolean;
+  rows_total: number;
+  ingredients_created: number;
+  ingredients_matched: number;
+  data_sources_created: number;
+  values_added: number;
+  values_selected: number;
+  values_not_selected: number;
+  warnings: RowIssue[];
+  errors: RowIssue[];
+}

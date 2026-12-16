@@ -119,3 +119,125 @@ def test_downgrade_and_upgrade_roundtrip(engine: Engine, alembic_cfg: Config) ->
     command.upgrade(alembic_cfg, "head")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM nutrients")).scalar_one() == 22
+
+
+# ---- Phase 2 constraints, exercised directly in SQL ----
+
+
+def _ids(session: Session) -> dict[str, int]:
+    def one(sql: str) -> int:
+        return int(session.execute(text(sql)).scalar_one())
+
+    ing = one(
+        "INSERT INTO ingredients (category_id, name, availability_status, is_active) "
+        "SELECT id, 'Db test', 'available', true FROM ingredient_categories LIMIT 1 RETURNING id"
+    )
+    src = one(
+        "INSERT INTO data_sources (source_type, title) VALUES ('user_estimate','s') RETURNING id"
+    )
+    src2 = one(
+        "INSERT INTO data_sources (source_type, title) VALUES ('user_estimate','s2') RETURNING id"
+    )
+    cp = one("SELECT id FROM nutrients WHERE code='cp'")
+    sup = one("INSERT INTO suppliers (name, is_active) VALUES ('Db sup', true) RETURNING id")
+    return {"ing": ing, "src": src, "src2": src2, "cp": cp, "sup": sup}
+
+
+def _value_sql(i: dict[str, int], src: str, selected: str) -> str:
+    return (
+        "INSERT INTO ingredient_nutrient_values (ingredient_id, nutrient_id, value, data_source_id, "
+        f"verification_status, is_selected) VALUES ({i['ing']}, {i['cp']}, 10, {i[src]}, 'estimated', {selected})"
+    )
+
+
+def test_only_one_selected_value_per_nutrient(session: Session) -> None:
+    i = _ids(session)
+    session.execute(text(_value_sql(i, "src", "true")))
+    session.execute(text(_value_sql(i, "src2", "false")))  # fine
+    with pytest.raises(IntegrityError):
+        session.execute(text(_value_sql(i, "src2", "true")))
+        session.flush()
+
+
+def test_one_value_per_source_and_nutrient(session: Session) -> None:
+    i = _ids(session)
+    session.execute(text(_value_sql(i, "src", "false")))
+    with pytest.raises(IntegrityError):
+        session.execute(text(_value_sql(i, "src", "false")))
+        session.flush()
+
+
+def test_negative_value_and_bad_status_rejected(session: Session) -> None:
+    i = _ids(session)
+    for sql in (
+        _value_sql(i, "src", "false").replace("10,", "-1,"),
+        _value_sql(i, "src", "false").replace("'estimated'", "'trusted'"),
+    ):
+        with pytest.raises(IntegrityError):
+            session.execute(text(sql))
+            session.flush()
+        session.rollback()
+        i = _ids(session)
+
+
+def test_laboratory_source_requires_lab_name_in_database(session: Session) -> None:
+    with pytest.raises(IntegrityError):
+        session.execute(
+            text("INSERT INTO data_sources (source_type, title) VALUES ('laboratory','x')")
+        )
+        session.flush()
+
+
+def test_published_source_requires_year_in_database(session: Session) -> None:
+    with pytest.raises(IntegrityError):
+        session.execute(
+            text("INSERT INTO data_sources (source_type, title) VALUES ('published_reference','x')")
+        )
+        session.flush()
+
+
+def test_active_ingredient_name_unique_case_insensitively(session: Session) -> None:
+    _ids(session)
+    with pytest.raises(IntegrityError):
+        session.execute(
+            text(
+                "INSERT INTO ingredients (category_id, name, availability_status, is_active) "
+                "SELECT id, 'DB TEST', 'available', true FROM ingredient_categories LIMIT 1"
+            )
+        )
+        session.flush()
+
+
+def test_only_one_open_price_per_supplier_and_ingredient(session: Session) -> None:
+    i = _ids(session)
+    sql = (
+        "INSERT INTO supplier_ingredient_prices (supplier_id, ingredient_id, price_per_kg, currency_code, "
+        f"effective_from, availability_status) VALUES ({i['sup']}, {i['ing']}, 5, 'MWK', '2026-01-01', 'available')"
+    )
+    session.execute(text(sql))
+    with pytest.raises(IntegrityError):
+        session.execute(text(sql))
+        session.flush()
+
+
+def test_price_must_be_positive_and_dates_ordered(session: Session) -> None:
+    i = _ids(session)
+    base = (
+        "INSERT INTO supplier_ingredient_prices (supplier_id, ingredient_id, price_per_kg, currency_code, "
+        "effective_from, effective_to, availability_status) VALUES "
+        f"({i['sup']}, {i['ing']}, %s, 'MWK', '2026-02-01', %s, 'available')"
+    )
+    for price, end in (("0", "NULL"), ("5", "'2026-01-01'")):
+        with pytest.raises(IntegrityError):
+            session.execute(text(base % (price, end)))
+            session.flush()
+        session.rollback()
+        i = _ids(session)
+
+
+def test_values_cannot_outlive_data_source(session: Session) -> None:
+    i = _ids(session)
+    session.execute(text(_value_sql(i, "src", "false")))
+    with pytest.raises(IntegrityError):
+        session.execute(text(f"DELETE FROM data_sources WHERE id = {i['src']}"))
+        session.flush()

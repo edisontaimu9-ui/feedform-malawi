@@ -10,7 +10,14 @@ export function Dashboard() {
       <SystemStatus />
       <section className="card" aria-labelledby="modules-heading">
         <h2 id="modules-heading">Modules</h2>
-        <p className="muted">Phase 1 provides the foundation only. No nutritional data has been loaded.</p>
+        <p>
+          Available now: <Link to="/ingredients">Ingredients</Link>, <Link to="/suppliers">Suppliers</Link> and{" "}
+          <Link to="/data-sources">Data sources</Link>.
+        </p>
+        <p className="muted">
+          No nutritional data is pre-loaded. Every value you enter needs a source, so nothing is mistaken for validated
+          data. Modules below are not built yet.
+        </p>
         <ul className="module-list">
           {modules.map((m) => (
             <li key={m.path}>

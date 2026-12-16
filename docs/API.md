@@ -1,6 +1,6 @@
 # FeedForm Malawi — API Design
 
-Status: Phase 1 endpoints implemented; later phases are design only. Base path `/api/v1`. JSON. OpenAPI served by FastAPI at `/docs` (non-production).
+Status: Phase 1 and Phase 2 endpoints implemented; later phases are design only. Base path `/api/v1`. JSON. OpenAPI served by FastAPI at `/docs` (non-production).
 
 ## 1. Conventions
 - **Versioning**: URL prefix `/api/v1`. Breaking changes → `/api/v2`.
@@ -25,21 +25,30 @@ Responses: `GET /health` → `{"status":"ok"}` · `GET /health/ready` → `{"sta
 | GET | `/meta/version` | App + API version |
 | GET/PATCH | `/settings` | Application/user settings |
 
-### Phase 2 — ingredients
-| Method | Path | Purpose |
+### Phase 2 — ingredients, sources, suppliers, prices (IMPLEMENTED)
+| Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/ingredients` | List+search+filter / create |
-| GET/PATCH | `/ingredients/{id}` | Read / edit |
-| DELETE | `/ingredients/{id}` | Delete if unused, else 409 with usage info (use deactivate) |
-| POST | `/ingredients/{id}/deactivate` | Soft delete |
-| GET/POST | `/ingredients/{id}/nutrient-values` | List / add a sourced value |
-| PATCH/DELETE | `/ingredients/{id}/nutrient-values/{vid}` | Edit / remove value |
-| POST | `/ingredients/{id}/nutrient-values/{vid}/select` | Mark as the value used in calculations |
-| GET | `/ingredient-categories` | Categories |
-| GET | `/nutrients` | Nutrient definitions |
-| GET/POST/PATCH | `/data-sources` | Provenance records |
-| POST | `/ingredients/import` | CSV import (dry-run `?validate_only=true`) |
-| GET | `/ingredients/export` | CSV export |
+| GET | `/nutrients`, `/ingredient-categories`, `/currencies` | Reference lists |
+| GET | `/ingredients` | `q`, `category_id`, `availability_status`, `status=active\|inactive\|all`, `incomplete=true\|false` (core nutrients), `sort=name\|category\|created\|updated` (prefix `-` to reverse), `page`, `page_size` (≤200). Summary rows show selected CP and ME and `missing_core_count` |
+| POST | `/ingredients` | 201 + `Location`; returns detail |
+| GET / PATCH | `/ingredients/{id}` | Detail lists every nutrient with `status` `ok` \| `missing` \| `no_selected_value`, the selected value (with source) and alternatives; plus `missing_core_nutrients`, `core_complete` |
+| POST | `/ingredients/{id}/deactivate`, `/reactivate` | Soft delete / restore (name must be free) |
+| DELETE | `/ingredients/{id}?confirm=true` | Permanent. Without `confirm=true` → 422. 409 if any registered usage (e.g. formulations from Phase 5) exists. Removes its values and prices |
+| GET / POST | `/ingredients/{id}/nutrient-values` | POST body: `nutrient_code`, `value`, `data_source_id`, optional `verification_status`, `analysis_date`, `notes`, `select` (true/false; omitted = auto-select if none selected) |
+| PATCH / DELETE | `/ingredients/{id}/nutrient-values/{vid}` | Nutrient cannot change. Deleting the selected value does not promote another |
+| POST | `/ingredients/{id}/nutrient-values/{vid}/select` | Makes this the value used in calculations (exclusive) |
+| GET / POST | `/data-sources` | Filters `q`, `source_type` |
+| GET / PATCH / DELETE | `/data-sources/{id}` | Type cannot change and delete is refused (409) while values use it |
+| GET / POST | `/suppliers` | `q`, `status` |
+| GET / PATCH / DELETE | `/suppliers/{id}` | DELETE refused (409) if it has price records |
+| POST | `/suppliers/{id}/deactivate`, `/reactivate` | |
+| GET | `/suppliers/{id}/prices` | `history=true` for closed prices |
+| GET / POST | `/ingredients/{id}/prices` | POST records a price; an existing open price for that supplier is closed the day before `effective_from` (must be later than the open price's start) |
+| PATCH / DELETE | `/prices/{id}` | Corrections only (price, currency, transport, quantities, availability, notes) |
+| GET | `/ingredients/export` | `text/csv`; `include_inactive` |
+| GET | `/ingredients/import-template` | Header-only CSV |
+| POST | `/ingredients/import` | **Raw `text/csv` body** (not multipart), `validate_only=true` for a dry run. 413 above 1 MB. See IMPORT_FORMAT.md |
+Money is returned as fixed 4-decimal strings (`"1250.5000"`); input may be a string or number with at most 4 decimals. Not implemented yet: cross-supplier price comparison (Phase 8).
 
 ### Phase 3–5 — calculation and manual formulation
 | Method | Path | Purpose |

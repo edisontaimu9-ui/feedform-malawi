@@ -26,7 +26,9 @@ Domain package: ≥ 95% line coverage. Overall: tracked, no regression.
 ## Safety rule for database tests
 The test fixture rebuilds the schema (drops `public`) via Alembic. It refuses to run unless `TEST_DATABASE_URL` names a database ending in `_test`.
 
-## Phase 1 results
-Backend: 45 tests, 100% line coverage of `app/`, ruff + mypy (strict) clean. Covers config/URL normalisation, error envelope, request IDs, health/readiness (incl. database-down and unmigrated-database paths), settings validation/persistence, seed contents, constraints, model↔migration drift, and migration downgrade/upgrade round-trip against real PostgreSQL 16.
-Frontend: 10 tests (API client error mapping, dashboard status, planned-module pages, not-found, safety notice); typecheck and production build pass; `npm audit` reports 0 vulnerabilities.
-Not verified in Phase 1: Docker image builds and the GitHub Actions workflow (no Docker or GitHub runner available in the build environment).
+## Results
+**Phase 1:** 45 backend tests, 10 frontend tests.
+**Phase 2:** backend 155 tests, 100% line coverage of `app/`, ruff and mypy (strict) clean; frontend 28 tests, typecheck and production build pass, 0 npm audit findings. Verified against real PostgreSQL 16, including migrations up/down/up, model↔migration drift, and constraint behaviour tested directly in SQL (selected-value uniqueness, open-price uniqueness, CHECKs, functional unique names).
+Phase 2 backend areas: ingredient CRUD/search/filter/sort/pagination, delete safeguards (confirmation, usage registry, deactivate), provenance rules for every source type, species scoping, selection semantics, supplier and price history, CSV import (dry-run, all-or-nothing, row errors, limits, unexpected-error rollback) and export (round-trip, formula-injection guard).
+Phase 2 frontend areas: missing-data rendering (never zero), provenance badges, status choices limited per source type, delete confirmation by typed name, server error display, import check/import flow.
+**Not verified:** Docker image builds and the GitHub Actions workflow (no Docker or runner available); the UI has not been exercised in a real browser (component tests with jsdom only).

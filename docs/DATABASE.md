@@ -1,6 +1,6 @@
 # FeedForm Malawi — Database Design
 
-Status: Phase 1 tables implemented (see below); remaining tables are design only. Implemented as SQLAlchemy models + Alembic migrations in Phase 1 (core) and Phases 2/6/7/8 (as features arrive). PostgreSQL. All tables: `id` (bigint identity PK), `created_at`, `updated_at`; soft-delete (`is_active`) where history matters.
+Status: Phase 1 and Phase 2 tables implemented (see §2a and §2b); remaining tables are design only. Implemented as SQLAlchemy models + Alembic migrations in Phase 1 (core) and Phases 2/6/7/8 (as features arrive). PostgreSQL. All tables: `id` (bigint identity PK), `created_at`, `updated_at`; soft-delete (`is_active`) where history matters.
 
 ## 1. Entity-relationship overview
 ```
@@ -74,7 +74,15 @@ Original design for Phase 10:
 ## 2a. Implemented in Phase 1 (migrations 0001–0002)
 Tables: `species`, `production_categories`, `feeding_stages`, `currencies`, `ingredient_categories`, `nutrients`, `app_settings`. Constraint names follow a fixed naming convention. CHECKs: nutrient `unit`/`basis`/`group` vocabularies, stage day range. FKs are `ON DELETE RESTRICT`.
 Seed (0002), structure only: species `poultry`; category `broiler`; stages `starter`, `grower`, `finisher` (typical days left NULL — to be filled only from a cited source); currency `MWK`; 7 ingredient categories; 22 nutrient definitions (energy, proximate, minerals, 9 total amino acids). No values, prices or requirements. Digestible amino-acid definitions are deferred until the Ross 308 document basis is confirmed.
-Not yet built (later phases): `data_sources`, `ingredients`, `ingredient_nutrient_values`, suppliers/prices, specifications, formulations, optimisation runs, reports.
+Not yet built (later phases): specifications, formulations, optimisation runs, reports.
+
+## 2b. Implemented in Phase 2 (migration 0003)
+Tables: `data_sources`, `ingredients`, `ingredient_nutrient_values`, `suppliers`, `supplier_ingredient_prices`. As built, with differences from the original design:
+- `data_sources`: `analysis_date` lives on the **value** row, not the source (one report can cover several dates). CHECKs: laboratory ⇒ `lab_name`; published reference ⇒ `publication_year`; year 1900–2100.
+- `ingredients`: inclusion limits are nullable; **NULL means "no limit recorded", not "unlimited"** (the Phase 7 optimiser must treat an unset maximum explicitly). Unique active name, case-insensitive (functional partial index).
+- `ingredient_nutrient_values`: partial unique indexes enforce (a) at most one *selected* value per ingredient/nutrient/species scope and (b) one value per source per nutrient/scope; value ≥ 0; status vocabulary. Rules that need two tables (estimate ⇒ `estimated`, supplier ⇒ `unverified`, laboratory ⇒ analysis date, physical ceilings per unit) are enforced in the service layer and tested. Deleting an ingredient cascades to its values and prices; sources, nutrients and species are `RESTRICT`.
+- `supplier_ingredient_prices`: one open row (no `effective_to`) per supplier and ingredient; price > 0; transport ≥ 0; dates ordered. Prices are `NUMERIC(14,4)`.
+- No trigram search index: name search uses `ILIKE` (portable to hosted PostgreSQL without extensions).
 
 ## 3. Constraints and indexes (planned)
 - FKs with `ON DELETE RESTRICT` for anything referenced by saved formulations (ingredients, nutrients, specifications); deleting an in-use ingredient is blocked → deactivate instead (implements "delete with safeguards").

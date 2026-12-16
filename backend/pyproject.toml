@@ -6,6 +6,10 @@ extend-exclude = ["alembic/versions"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.per-file-ignores]
+# Test files embed long SQL/CSV literals and readable one-line assertions.
+"tests/**" = ["E501"]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true
@@ -20,3 +24,9 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra -q"
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+# Tests work with untyped JSON payloads; strictness there adds noise, not safety.
+warn_return_any = false
+disallow_any_generics = false

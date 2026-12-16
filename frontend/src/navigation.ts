@@ -13,8 +13,16 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/ingredients",
     label: "Ingredients",
     short: "Ingredients",
-    phase: 2,
+    phase: null,
     summary: "Ingredient database with sourced nutrient values and supplier prices.",
+  },
+  { path: "/suppliers", label: "Suppliers", short: "Suppliers", phase: null, summary: "Suppliers and contacts." },
+  {
+    path: "/data-sources",
+    label: "Data sources",
+    short: "Sources",
+    phase: null,
+    summary: "Laboratory reports, references and estimates behind nutrient values.",
   },
   {
     path: "/specifications",

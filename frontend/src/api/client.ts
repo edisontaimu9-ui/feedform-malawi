@@ -64,8 +64,31 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+export async function requestText(path: string): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`);
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Check your connection.");
+  }
+  if (!response.ok) throw new ApiError(response.status, "HTTP_ERROR", `Request failed (${response.status})`);
+  return response.text();
+}
+
+/** Builds "?a=1&b=2", skipping empty values. */
+export function qs(params: Record<string, string | number | boolean | null | undefined>): string {
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "");
+  if (entries.length === 0) return "";
+  return "?" + new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString();
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
+  post: <T>(path: string, data?: unknown) =>
+    request<T>(path, { method: "POST", body: data === undefined ? undefined : JSON.stringify(data) }),
   patch: <T>(path: string, data: unknown) =>
     request<T>(path, { method: "PATCH", body: JSON.stringify(data) }),
+  delete: (path: string) => request<void>(path, { method: "DELETE" }),
+  postCsv: <T>(path: string, csv: string) =>
+    request<T>(path, { method: "POST", body: csv, headers: { "Content-Type": "text/csv" } }),
 };

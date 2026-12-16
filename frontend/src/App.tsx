@@ -2,6 +2,12 @@ import { Route, Routes } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
 import { NAV_ITEMS } from "./navigation";
+import { DataSourcesPage } from "./features/sources/DataSourcesPage";
+import { ImportPage } from "./features/importing/ImportPage";
+import { IngredientPage } from "./features/ingredients/IngredientPage";
+import { IngredientsPage } from "./features/ingredients/IngredientsPage";
+import { NewIngredientPage } from "./features/ingredients/NewIngredientPage";
+import { SuppliersPage } from "./features/suppliers/SuppliersPage";
 import { Dashboard } from "./pages/Dashboard";
 import { NotFound } from "./pages/NotFound";
 import { PlannedPage } from "./pages/PlannedPage";
@@ -12,6 +18,12 @@ export function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
+          <Route path="ingredients" element={<IngredientsPage />} />
+          <Route path="ingredients/new" element={<NewIngredientPage />} />
+          <Route path="ingredients/import" element={<ImportPage />} />
+          <Route path="ingredients/:id" element={<IngredientPage />} />
+          <Route path="suppliers" element={<SuppliersPage />} />
+          <Route path="data-sources" element={<DataSourcesPage />} />
           {NAV_ITEMS.filter((n) => n.phase !== null).map((n) => (
             <Route key={n.path} path={n.path} element={<PlannedPage />} />
           ))}
