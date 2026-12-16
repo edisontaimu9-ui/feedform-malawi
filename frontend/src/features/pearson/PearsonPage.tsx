@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { calculationApi, ingredientApi, referenceApi } from "../../api/endpoints";
 import { SelectField, TextField } from "../../components/Field";
@@ -21,7 +21,7 @@ const UNITS: Record<string, string> = {
   mg_per_kg: "mg/kg",
   iu_per_kg: "IU/kg",
 };
-const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 3 });
+const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 4 });
 
 function toInput(side: Side): PearsonInput {
   if (side.mode === "stored") return { ingredient_id: Number(side.id) };
@@ -80,7 +80,7 @@ function Square({ result }: { result: PearsonResult }) {
       {/* The parts for an ingredient sit on its own row, at the far end of the other diagonal. */}
       <div style={cell(3, row)}>
         <strong>{num(share.parts)}</strong>
-        <small>parts {share.name}</small>
+        <small>parts</small>
       </div>
     </>
   );
@@ -131,6 +131,8 @@ export function PearsonPage() {
   const [result, setResult] = useState<PearsonResult | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  // Bumped on every edit, so an answer to older inputs is ignored when it arrives.
+  const version = useRef(0);
   const ingredients = useApi(() => ingredientApi.list({ status: "active", sort: "name", page_size: 200 }));
   const nutrients = useApi(referenceApi.nutrients);
   const options = (ingredients.data?.items ?? []).map((i) => ({ value: String(i.id), label: i.name }));
@@ -139,6 +141,7 @@ export function PearsonPage() {
   const edit =
     <T,>(set: (v: T) => void) =>
     (v: T) => {
+      version.current += 1;
       set(v);
       setResult(null);
       setError(null);
@@ -155,18 +158,18 @@ export function PearsonPage() {
           setError(null);
           setResult(null);
           setBusy(true);
+          const sent = version.current;
           try {
-            setResult(
-              await calculationApi.pearson({
-                a: toInput(a),
-                b: toInput(b),
-                target: target.trim(),
-                batch_kg: batch.trim(),
-                nutrient_code: nutrient,
-              }),
-            );
+            const answer = await calculationApi.pearson({
+              a: toInput(a),
+              b: toInput(b),
+              target: target.trim(),
+              batch_kg: batch.trim(),
+              nutrient_code: nutrient,
+            });
+            if (sent === version.current) setResult(answer);
           } catch (err) {
-            setError(err instanceof ApiError ? err : null);
+            if (sent === version.current) setError(err instanceof ApiError ? err : null);
           } finally {
             setBusy(false);
           }

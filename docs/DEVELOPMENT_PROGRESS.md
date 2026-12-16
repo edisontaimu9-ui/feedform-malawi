@@ -82,11 +82,19 @@ Stages: **3A** pure engine + unit tests (done) · **3B** service and API (done) 
 - Not checked: whether other endpoints accept the same malformed identifiers. Review in Phase 10 at the latest.
 - Recommended next: Phase 4, Pearson Square.
 
-## Phase 4 — Pearson Square: IN PROGRESS
-Stages: **4A** pure engine + unit tests (done) · **4B** API (done) · **4C** screen (done) · **4D** hardening and phase report.
+## Phase 4 — Pearson Square: COMPLETE (pending review)
+Stages: **4A** pure engine + unit tests (done) · **4B** API (done) · **4C** screen (done) · **4D** hardening and phase report (done).
 
 **4A delivered:** `app/domain/pearson`: cross-differences, parts, percentages and batch quantities in exact `Decimal`; quantities rounded to the gram and summing to the batch; unreachable targets and invalid numbers rejected. No API, database or UI changes yet.
 
 **4B delivered:** `POST /api/v1/calculations/pearson-square` for stored or typed-in values. A missing selected value is an error, never zero. No database changes. No UI yet.
 
 **4C delivered:** Pearson Square page: stored or typed-in ingredients, any nutrient (default crude protein), the square diagram, parts, percentages, kg and the single-nutrient notice. A result is cleared as soon as an input changes. The ingredient picker lists the first 200 active ingredients. 2 new frontend tests; layout not yet checked in a real browser.
+
+**4D delivered:** fixed an answer to older inputs appearing when an input was edited during loading (test added); parts labels in the square shortened; concentrations shown to 4 decimals. Page checked in headless Chromium at 360 px, light and dark, with no horizontal overflow.
+
+**Phase 4 report**
+- Implemented: Pearson Square engine, `POST /api/v1/calculations/pearson-square`, and the Pearson Square page. Database changes: none.
+- Tests: 254 backend tests with 100% line coverage of `app/`, 31 frontend tests; ruff, mypy strict, typecheck and build pass.
+- Known limitations: one nutrient and two ingredients only; no cost; results are not saved; the ingredient picker lists the first 200 active ingredients; Pearson sits off-screen in the bottom bar on narrow phones (swipe to reach it); decimal commas are rejected; Docker and CI not verified here.
+- Recommended next: Phase 5, multi-ingredient manual formulation.

@@ -54,10 +54,30 @@ describe("Pearson Square page", () => {
     });
     await fill();
     expect(await screen.findByText("75 kg Bran")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Pearson square" })).toHaveTextContent("27parts Bran");
+    expect(screen.getByRole("group", { name: "Pearson square" })).toHaveTextContent("27parts");
     expect(screen.getByText("Balances one nutrient only.")).toBeInTheDocument();
     expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ a: { value: "9" }, target: "18", batch_kg: "100" });
     await userEvent.type(screen.getByLabelText(/^Target/), "0");
+    expect(screen.queryByText("75 kg Bran")).not.toBeInTheDocument();
+  });
+
+  it("drops an answer that arrives after an input has changed", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    mockApi({
+      "GET /ingredients": () => ({ items: [], total: 0, page: 1, page_size: 200 }),
+      "GET /nutrients": () => [],
+    });
+    const normal = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+      if (init?.method !== "POST") return normal(input, init);
+      await gate;
+      return new Response(JSON.stringify(answer));
+    });
+    await fill();
+    await userEvent.type(screen.getByLabelText(/^Target/), "0");
+    release();
+    expect(await screen.findByRole("button", { name: "Calculate" })).toBeEnabled();
     expect(screen.queryByText("75 kg Bran")).not.toBeInTheDocument();
   });
 
