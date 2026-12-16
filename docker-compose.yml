@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-feedform_dev}
       POSTGRES_DB: feedform
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -28,14 +28,14 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "${BIND_ADDR:-0.0.0.0}:${BACKEND_PORT:-8000}:8000"
 
   frontend:
     build: ./frontend
     depends_on:
       - backend
     ports:
-      - "8080:80"
+      - "${BIND_ADDR:-0.0.0.0}:${WEB_PORT:-8080}:80"
 
 volumes:
   pgdata:
