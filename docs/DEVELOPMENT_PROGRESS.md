@@ -81,3 +81,8 @@ Stages: **3A** pure engine + unit tests (done) · **3B** service and API (done) 
 - Known limitations: no analysis UI (Phase 5); total amino acids only; inclusion and availability limits not enforced (Phases 5, 7); no currency conversion; Docker and CI not verified here.
 - Not checked: whether other endpoints accept the same malformed identifiers. Review in Phase 10 at the latest.
 - Recommended next: Phase 4, Pearson Square.
+
+## Phase 4 — Pearson Square: IN PROGRESS
+Stages: **4A** pure engine + unit tests (done) · **4B** API · **4C** screen · **4D** hardening and phase report.
+
+**4A delivered:** `app/domain/pearson`: cross-differences, parts, percentages and batch quantities in exact `Decimal`; quantities rounded to the gram and summing to the batch; unreachable targets and invalid numbers rejected. No API, database or UI changes yet.
