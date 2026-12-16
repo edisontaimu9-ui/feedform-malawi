@@ -35,7 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/pearson-square",
     label: "Pearson Square",
     short: "Pearson",
-    phase: 4,
+    phase: null,
     summary: "Two-ingredient balancing for a single nutrient target.",
   },
   {

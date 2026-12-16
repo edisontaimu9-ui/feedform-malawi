@@ -8,6 +8,8 @@ import type {
   IngredientSummary,
   ImportResult,
   Nutrient,
+  PearsonRequest,
+  PearsonResult,
   NutrientValue,
   Page,
   Price,
@@ -83,4 +85,8 @@ export const sourceApi = {
   update: (id: number, data: Partial<DataSourceInput>) =>
     api.patch<DataSource>(`/data-sources/${id}`, data),
   remove: (id: number) => api.delete(`/data-sources/${id}`),
+};
+
+export const calculationApi = {
+  pearson: (data: PearsonRequest) => api.post<PearsonResult>("/calculations/pearson-square", data),
 };

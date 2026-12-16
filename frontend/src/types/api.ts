@@ -191,3 +191,38 @@ export interface ImportResult {
   warnings: RowIssue[];
   errors: RowIssue[];
 }
+
+// Concentrations are sent as strings so the server reads them as exact decimals.
+export type PearsonInput = { ingredient_id: number } | { value: string; name?: string };
+
+export interface PearsonRequest {
+  a: PearsonInput;
+  b: PearsonInput;
+  target: string;
+  batch_kg: string;
+  nutrient_code: string;
+}
+
+export interface PearsonShare {
+  ingredient_id: number | null;
+  name: string;
+  source: "stored" | "entered";
+  verification: VerificationStatus | null;
+  concentration: number;
+  parts: number;
+  inclusion_pct: number;
+  quantity_kg: number;
+}
+
+export interface PearsonResult {
+  nutrient_code: string;
+  nutrient_name: string;
+  unit: string;
+  basis: string;
+  target: number;
+  batch_kg: number;
+  total_parts: number;
+  a: PearsonShare;
+  b: PearsonShare;
+  notice: string;
+}

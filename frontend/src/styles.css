@@ -201,3 +201,11 @@ h3, h4 { margin: 0 0 0.5rem; font-size: 1rem; }
   .table td { border: 0; padding: 0.2rem 0; display: flex; justify-content: space-between; gap: 1rem; }
   .table td::before { content: attr(data-label); color: var(--muted); font-size: 0.85rem; }
 }
+
+/* ---- Phase 4: Pearson Square ---- */
+.square { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; margin: 0.75rem 0; position: relative; text-align: center; font-variant-numeric: tabular-nums; }
+.square svg { position: absolute; inset: 12% 16%; width: 68%; height: 76%; stroke: var(--border); stroke-width: 2; }
+.square > div { position: relative; grid-column: var(--col); grid-row: var(--row); justify-self: center; align-self: center; min-width: 0; max-width: 100%; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); border-radius: 0.4rem; padding: 0.4rem 0.6rem; }
+.square strong { display: block; font-size: 1.2rem; }
+.square small { color: var(--muted); }
+.square > .square-target { border: 2px solid var(--brand); }
