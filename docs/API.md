@@ -81,7 +81,7 @@ Only `ingredients` is required. `supplier_id` per ingredient is optional (defaul
 
 Response fields: `price_date`, `currency`, `total_kg`, `ingredients[]` (`inclusion_pct`, `cost`, and `price` showing the supplier, price, transport, effective price, `selection` and a `note` explaining the choice), `nutrients[]` (`status` complete or incomplete, exact `value`, rounded `display_value`, `covered_pct`, `missing_ingredients`, `weakest_verification`, per-ingredient `contributions`), `cost` (`total`, `per_kg`, `per_50kg`, `per_100kg` as decimal strings, null when any ingredient in the batch has no price), `missing_data` (`nutrients[]`, `prices[]`), `data_quality`, `warnings[]` and a `notice`.
 
-A nutrient with a missing value is `incomplete` with `value: null`. It is never calculated as zero. Errors: 422 `VALIDATION_ERROR` for malformed bodies, 422 `DOMAIN_RULE_VIOLATION` for unknown, inactive or duplicate ingredients, unknown or inactive suppliers, unknown nutrient codes, species or currency, and a zero batch total. All problems in one request are listed together in `details`.
+A nutrient with a missing value is `incomplete` with `value: null`. It is never calculated as zero. Ids must be 1 to 2147483647; nutrient and species codes are letters, digits and underscores; currency codes are three letters. Errors: 422 `VALIDATION_ERROR` for malformed bodies, 422 `DOMAIN_RULE_VIOLATION` for unknown, inactive or duplicate ingredients, unknown or inactive suppliers, unknown nutrient codes, species or currency, and a zero batch total. All problems in one request are listed together in `details`.
 
 
 ### Phase 6 — specifications

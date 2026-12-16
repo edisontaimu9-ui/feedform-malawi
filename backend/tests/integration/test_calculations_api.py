@@ -519,3 +519,23 @@ def test_named_supplier_price_in_another_currency_is_not_used(
     ).json()
     assert _line(body)["status"] == "no_price"
     assert _line(body)["note"] == "The chosen supplier's price is not in MWK"
+
+
+@pytest.mark.parametrize(
+    ("line", "extra"),
+    [
+        ({"ingredient_id": 2**63}, {}),
+        ({"ingredient_id": 0}, {}),
+        ({"supplier_id": 2**40}, {}),
+        ({}, {"nutrient_codes": ["cp\x00"]}),
+        ({}, {"species_code": "poultry\x00"}),
+        ({}, {"currency_code": "\x00WK"}),
+    ],
+)
+def test_malformed_identifiers_are_rejected_not_crashed(
+    client: TestClient, line: dict[str, Any], extra: dict[str, Any]
+) -> None:
+    body = {"ingredients": [{"ingredient_id": 1, "quantity_kg": 1, **line}], **extra}
+    r = client.post(URL, json=body)
+    assert r.status_code == 422, r.text
+    assert r.json()["error"]["code"] == "VALIDATION_ERROR"

@@ -7,15 +7,20 @@ from app.schemas.common import Money, Quantity
 from app.schemas.ingredient import VerificationStatus
 
 Kg = Annotated[Quantity, Field(ge=0, max_digits=14, decimal_places=3)]
+# Bounds match the database column type, so an oversized id is a 422 and never a database error.
+DbId = Annotated[int, Field(ge=1, le=2_147_483_647)]
+# Reference codes are plain identifiers. This also keeps NUL and other control characters
+# away from the database.
+Code = Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_]+$")]
 
 
 class AnalyseIngredient(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    ingredient_id: int
+    ingredient_id: DbId
     quantity_kg: Kg
     # Optional: use this supplier's price. Without it the cheapest effective price is used.
-    supplier_id: int | None = None
+    supplier_id: DbId | None = None
 
 
 class AnalyseRequest(BaseModel):
@@ -23,15 +28,15 @@ class AnalyseRequest(BaseModel):
 
     ingredients: Annotated[list[AnalyseIngredient], Field(min_length=1, max_length=100)]
     # Defaults to the 13 core nutrients. Codes come from GET /nutrients.
-    nutrient_codes: Annotated[list[str], Field(min_length=1, max_length=60)] | None = None
+    nutrient_codes: Annotated[list[Code], Field(min_length=1, max_length=60)] | None = None
     # Defaults to the application's default currency. No currency conversion is ever done.
-    currency_code: Annotated[str, Field(min_length=3, max_length=3)] | None = None
+    currency_code: Annotated[str, Field(pattern=r"^[A-Za-z]{3}$")] | None = None
     # Defaults to the include_transport_in_price application setting.
     include_transport: bool | None = None
     # Prices in effect on this date are used. Defaults to today.
     price_date: date | None = None
     # Species-specific nutrients (e.g. poultry ME) use the values recorded for this species.
-    species_code: Annotated[str, Field(min_length=1, max_length=40)] = "poultry"
+    species_code: Code = "poultry"
 
 
 class SupplierRef(BaseModel):

@@ -62,8 +62,8 @@ See completion report in the chat hand-off; summary:
 - Import never updates existing ingredient attributes; export does not carry which value is selected.
 - No ESLint yet; no browser-level (end-to-end) tests until Phase 10.
 
-## Phase 3 — Nutritional calculation engine: IN PROGRESS
-Stages: **3A** pure engine + unit tests (done) · **3B** service and API (done) · **3C** docs, hardening and phase report.
+## Phase 3 — Nutritional calculation engine: COMPLETE (pending review)
+Stages: **3A** pure engine + unit tests (done) · **3B** service and API (done) · **3C** docs, hardening and phase report (done).
 
 **3A delivered:** `app/domain/nutrition` (models, units, engine): weighted-average composition for any nutrient code, missing-data handling (never zero), contribution reports, verification roll-up, inclusion %, cost (total, per kg, per 50 kg, per 100 kg), display rounding, kcal↔MJ constant. 37 unit tests, 100% coverage of the module; hand-calculated golden cases, rounding, invalid input, scaling and ordering invariants. See FORMULATION_METHODOLOGY.md section 1.
 **3A not yet done:** no database access or API (3B); no frontend (analysis UI arrives with Phase 5).
@@ -71,3 +71,13 @@ Stages: **3A** pure engine + unit tests (done) · **3B** service and API (done) 
 **3B delivered:** `POST /api/v1/calculations/analyse` (read-only). `calculation_service` loads the selected nutrient value per ingredient (species-aware) and hands plain numbers to the 3A engine. `price_resolution_service` implements the documented price rule (price date, currency, named or cheapest supplier, optional transport, no silent fallback, no price is never zero) and reports which price was used and why. The response carries `missing_data`, `data_quality` (weakest verification, fully verified flag) and a notice that results are not an adequacy assessment. No database changes, no migration.
 **3B verified (real PostgreSQL 16):** 220 backend tests pass (28 new), 100% line coverage of `app/`, ruff check and format, and mypy strict clean (app and tests). Two deliberate rule breaks were caught by the new tests.
 **3B not done / limitations:** no frontend (analysis UI arrives with Phase 5); inclusion limits, available quantity and minimum order are not checked here (Phases 5, 7 and 8); the lowest-price rule is a documented default, not a recommendation, and Phase 8 adds supplier comparison; prices in a different currency are never converted; Docker and CI still not run in this environment.
+
+**3C delivered:** hardening of `POST /calculations/analyse`: oversized or non-positive ids and NUL characters in nutrient, species or currency codes returned 500; they are now 422 `VALIDATION_ERROR` (6 new tests). Docs and phase report.
+
+**Phase 3 report**
+- Implemented: weighted-average composition (CP, ME, Ca, total and available P, amino acids, fat, fibre, moisture), cost, contribution reports, price resolution, missing-data and data-quality reporting.
+- Endpoint added: `POST /api/v1/calculations/analyse`. Database changes: none.
+- Tests: 226 backend tests pass with 100% line coverage of `app/` (PostgreSQL 16); ruff, format and mypy strict clean; frontend typecheck, tests and build pass.
+- Known limitations: no analysis UI (Phase 5); total amino acids only; inclusion and availability limits not enforced (Phases 5, 7); no currency conversion; Docker and CI not verified here.
+- Not checked: whether other endpoints accept the same malformed identifiers. Review in Phase 10 at the latest.
+- Recommended next: Phase 4, Pearson Square.
