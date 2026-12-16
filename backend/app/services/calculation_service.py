@@ -218,6 +218,13 @@ def _data_quality(analysis: FormulationAnalysis) -> DataQuality:
 
 def analyse(session: Session, request: AnalyseRequest) -> AnalyseResponse:
     """Analyse a batch of stored ingredients. Pure read: nothing is saved."""
+    return run_analysis(session, request)[1]
+
+
+def run_analysis(
+    session: Session, request: AnalyseRequest
+) -> tuple[FormulationAnalysis, AnalyseResponse]:
+    """`analyse`, also returning the engine's exact result for further checks."""
     app_settings = settings_service.get_settings_values(session)
     currency_code = (request.currency_code or app_settings.default_currency).upper()
     currency = session.get(Currency, currency_code)
@@ -303,7 +310,7 @@ def analyse(session: Session, request: AnalyseRequest) -> AnalyseResponse:
         for code, result in analysis.nutrients.items()
         if result.missing_ingredients
     ]
-    return AnalyseResponse(
+    response = AnalyseResponse(
         price_date=price_date,
         currency=currency_code,
         total_kg=analysis.total_kg,
@@ -325,3 +332,4 @@ def analyse(session: Session, request: AnalyseRequest) -> AnalyseResponse:
         warnings=warnings,
         notice=NOTICE,
     )
+    return analysis, response

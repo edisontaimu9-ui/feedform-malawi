@@ -196,3 +196,50 @@ class PearsonResponse(BaseModel):
     a: PearsonShareOut
     b: PearsonShareOut
     notice: str
+
+
+class TargetIn(BaseModel):
+    """Caller-supplied limits for one nutrient, in the nutrient's unit. Inclusive."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    minimum: Concentration | None = None
+    maximum: Concentration | None = None
+
+
+class EvaluateRequest(AnalyseRequest):
+    """An analysis plus the intended batch size and the targets to check it against."""
+
+    batch_kg: Kg
+    # No defaults: nutrient requirements are never assumed. May be empty (totals check only).
+    targets: Annotated[dict[Code, TargetIn], Field(max_length=60)] = Field(default_factory=dict)
+
+
+class BatchCheckOut(BaseModel):
+    batch_kg: Quantity
+    total_kg: Quantity
+    # total - batch: positive means too much, negative means still to add.
+    difference_kg: Quantity
+    balanced: bool
+
+
+class NutrientCheckOut(BaseModel):
+    nutrient_code: str
+    nutrient_name: str
+    unit: str
+    status: Literal["meets", "below_min", "above_max", "missing_data"]
+    value: Quantity | None
+    minimum: Quantity | None
+    maximum: Quantity | None
+    # Distance outside the broken limit; None when nothing was broken or data is missing.
+    gap: Quantity | None
+
+
+class EvaluationOut(BaseModel):
+    status: Literal["meets", "fails", "incomplete_data", "batch_mismatch", "not_assessed"]
+    batch: BatchCheckOut
+    checks: list[NutrientCheckOut]
+
+
+class EvaluateResponse(AnalyseResponse):
+    evaluation: EvaluationOut

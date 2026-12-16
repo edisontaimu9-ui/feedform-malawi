@@ -100,6 +100,8 @@ Stages: **4A** pure engine + unit tests (done) · **4B** API (done) · **4C** sc
 - Recommended next: Phase 5, multi-ingredient manual formulation.
 
 ## Phase 5 — Manual multi-ingredient formulation: IN PROGRESS
-Stages: **5A** pure engine (done) · **5B** API · **5C** workspace screen · **5D** save formulations (migration) · **5E** hardening and phase report.
+Stages: **5A** pure engine (done) · **5B** API (done) · **5C** workspace screen · **5D** save formulations (migration) · **5E** hardening and phase report.
 
 **5A delivered:** `app/domain/formulation`: batch total check (tolerance under 1 g), per-nutrient status against caller-supplied min/max (inclusive, exact values) and an overall status. Missing data is never judged. No default requirements (Phase 6). No API, database or UI changes yet.
+
+**5B delivered:** `POST /api/v1/calculations/evaluate` (read-only): the full `analyse` result plus batch-total and target checks. Targets are supplied by the caller, and a nutrient named only in the targets is calculated too. Unknown nutrients and percentages above 100 are rejected. No database changes, no migration, no UI yet (5C).
