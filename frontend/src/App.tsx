@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { NAV_ITEMS } from "./navigation";
 import { DataSourcesPage } from "./features/sources/DataSourcesPage";
 import { ImportPage } from "./features/importing/ImportPage";
+import { FormulationPage } from "./features/formulation/FormulationPage";
 import { IngredientPage } from "./features/ingredients/IngredientPage";
 import { IngredientsPage } from "./features/ingredients/IngredientsPage";
 import { NewIngredientPage } from "./features/ingredients/NewIngredientPage";
@@ -24,6 +25,7 @@ export function App() {
           <Route path="ingredients/import" element={<ImportPage />} />
           <Route path="ingredients/:id" element={<IngredientPage />} />
           <Route path="pearson-square" element={<PearsonPage />} />
+          <Route path="formulation" element={<FormulationPage />} />
           <Route path="suppliers" element={<SuppliersPage />} />
           <Route path="data-sources" element={<DataSourcesPage />} />
           {NAV_ITEMS.filter((n) => n.phase !== null).map((n) => (

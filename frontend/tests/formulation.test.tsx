@@ -1,0 +1,106 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { App } from "../src/App";
+import { apiError, mockApi, nutrient, type Handler } from "./helpers";
+
+afterEach(() => vi.unstubAllGlobals());
+
+// Invented test data.
+const answer = {
+  currency: "MWK",
+  total_kg: 70,
+  ingredients: [{ ingredient_id: 1, name: "Maize", quantity_kg: 70, inclusion_pct: 100, cost: null, price: { supplier: null, note: null } }],
+  nutrients: [
+    { code: "cp", name: "Crude protein", unit: "pct", value: 9, display_value: 9, missing_ingredients: [], weakest_verification: "estimated" },
+    { code: "ca", name: "Calcium", unit: "pct", value: null, display_value: null, missing_ingredients: ["Maize"], weakest_verification: null },
+  ],
+  cost: { total: null, per_kg: null, per_50kg: null, per_100kg: null, missing_price_ingredients: ["Maize"] },
+  data_quality: { fully_verified: false, nutrients_incomplete: 1 },
+  warnings: [],
+  notice: "Covers only the targets you supplied.",
+  evaluation: {
+    status: "batch_mismatch",
+    batch: { batch_kg: 100, total_kg: 70, difference_kg: -30, balanced: false },
+    checks: [{ nutrient_code: "cp", nutrient_name: "Crude protein", unit: "pct", status: "below_min", value: 9, minimum: 20, maximum: null, gap: 11 }],
+  },
+};
+
+function open(evaluate: Handler) {
+  const calls = mockApi({
+    "GET /ingredients": () => ({ items: [{ id: 1, name: "Maize" }, { id: 2, name: "Soya" }], total: 2, page: 1, page_size: 200 }),
+    "GET /nutrients": () => [nutrient("cp", "Crude protein")],
+    "POST /calculations/evaluate": evaluate,
+  });
+  render(
+    <MemoryRouter initialEntries={["/formulation"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  return calls;
+}
+
+async function addMaize() {
+  await screen.findAllByRole("option", { name: "Maize" });
+  await userEvent.selectOptions(screen.getByLabelText("Ingredient 1"), "1");
+  await userEvent.type(screen.getByLabelText("Quantity 1 (kg)"), "70");
+}
+
+const posts = (calls: { method: string; body: unknown }[]) => calls.filter((c) => c.method === "POST");
+
+describe("Formulation page", () => {
+  it("analyses as you type and reports shortfalls, missing data and missing prices", async () => {
+    const calls = open(() => answer);
+    await addMaize();
+    await userEvent.click(screen.getByRole("button", { name: "Add target" }));
+    await userEvent.selectOptions(screen.getByLabelText("Nutrient 1"), "cp");
+    await userEvent.type(screen.getByLabelText("Minimum 1"), "20");
+
+    expect(await screen.findByText("Quantities do not match the batch")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(posts(calls).at(-1)?.body).toEqual({
+        ingredients: [{ ingredient_id: 1, quantity_kg: "70" }],
+        batch_kg: "100",
+        targets: { cp: { minimum: "20" } },
+      }),
+    );
+    expect(await screen.findByText("Below requirement")).toBeInTheDocument();
+    expect(screen.getByText(/30 kg still to add/)).toBeInTheDocument();
+    expect(screen.getByText("No value for Maize")).toBeInTheDocument();
+    expect(screen.getByText(/No price for: Maize/)).toBeInTheDocument();
+  });
+
+  it("does not offer the same ingredient twice, and rows can be added and removed", async () => {
+    open(() => answer);
+    await addMaize();
+    const second = screen.getByLabelText("Ingredient 2");
+    expect(second).not.toHaveTextContent("Maize");
+    expect(second).toHaveTextContent("Soya");
+    await userEvent.click(screen.getByRole("button", { name: "Add ingredient" }));
+    expect(screen.getByLabelText("Ingredient 4")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove ingredient 4" }));
+    expect(screen.queryByLabelText("Ingredient 4")).not.toBeInTheDocument();
+  });
+
+  it("removes an old result as soon as an input changes", async () => {
+    open(() => answer);
+    await addMaize();
+    expect(await screen.findByText("Quantities do not match the batch")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Quantity 1 (kg)"), "1");
+    expect(screen.queryByText("Quantities do not match the batch")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Calculating");
+    await userEvent.clear(screen.getByLabelText("Quantity 1 (kg)"));
+    expect(screen.getByText(/Choose an ingredient and enter/)).toBeInTheDocument();
+  });
+
+  it("shows server errors and can retry", async () => {
+    let fail = true;
+    open(() => (fail ? apiError(422, "DOMAIN_RULE_VIOLATION", "Invalid formulation") : answer));
+    await addMaize();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid formulation");
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Quantities do not match the batch")).toBeInTheDocument();
+  });
+});

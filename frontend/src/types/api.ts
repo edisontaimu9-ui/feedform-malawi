@@ -226,3 +226,60 @@ export interface PearsonResult {
   b: PearsonShare;
   notice: string;
 }
+
+export interface EvaluateRequest {
+  ingredients: { ingredient_id: number; quantity_kg: string }[];
+  batch_kg: string;
+  targets: Record<string, { minimum?: string; maximum?: string }>;
+}
+
+export type EvaluationStatus = "meets" | "fails" | "incomplete_data" | "batch_mismatch" | "not_assessed";
+
+export interface NutrientCheck {
+  nutrient_code: string;
+  nutrient_name: string;
+  unit: string;
+  status: "meets" | "below_min" | "above_max" | "missing_data";
+  value: number | null;
+  minimum: number | null;
+  maximum: number | null;
+  gap: number | null;
+}
+
+/** Money arrives as decimal strings; null means it could not be calculated. */
+export interface EvaluateResult {
+  currency: string;
+  total_kg: number;
+  ingredients: {
+    ingredient_id: number;
+    name: string;
+    quantity_kg: number;
+    inclusion_pct: number;
+    cost: string | null;
+    price: { supplier: { id: number; name: string } | null; note: string | null };
+  }[];
+  nutrients: {
+    code: string;
+    name: string;
+    unit: string;
+    value: number | null;
+    display_value: number | null;
+    missing_ingredients: string[];
+    weakest_verification: VerificationStatus | null;
+  }[];
+  cost: {
+    total: string | null;
+    per_kg: string | null;
+    per_50kg: string | null;
+    per_100kg: string | null;
+    missing_price_ingredients: string[];
+  };
+  data_quality: { fully_verified: boolean; nutrients_incomplete: number };
+  warnings: string[];
+  notice: string;
+  evaluation: {
+    status: EvaluationStatus;
+    batch: { batch_kg: number; total_kg: number; difference_kg: number; balanced: boolean };
+    checks: NutrientCheck[];
+  };
+}

@@ -11,8 +11,9 @@ export function Dashboard() {
       <section className="card" aria-labelledby="modules-heading">
         <h2 id="modules-heading">Modules</h2>
         <p>
-          Available now: <Link to="/ingredients">Ingredients</Link>, <Link to="/suppliers">Suppliers</Link> and{" "}
-          <Link to="/data-sources">Data sources</Link>.
+          Available now: <Link to="/ingredients">Ingredients</Link>, <Link to="/suppliers">Suppliers</Link>,{" "}
+          <Link to="/data-sources">Data sources</Link>, <Link to="/pearson-square">Pearson Square</Link> and{" "}
+          <Link to="/formulation">Formulation</Link>.
         </p>
         <p className="muted">
           No nutritional data is pre-loaded. Every value you enter needs a source, so nothing is mistaken for validated

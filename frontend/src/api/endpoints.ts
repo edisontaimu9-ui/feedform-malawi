@@ -7,6 +7,8 @@ import type {
   IngredientInput,
   IngredientSummary,
   ImportResult,
+  EvaluateRequest,
+  EvaluateResult,
   Nutrient,
   PearsonRequest,
   PearsonResult,
@@ -88,5 +90,6 @@ export const sourceApi = {
 };
 
 export const calculationApi = {
+  evaluate: (data: EvaluateRequest) => api.post<EvaluateResult>("/calculations/evaluate", data),
   pearson: (data: PearsonRequest) => api.post<PearsonResult>("/calculations/pearson-square", data),
 };

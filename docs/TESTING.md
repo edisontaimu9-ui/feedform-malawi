@@ -40,5 +40,8 @@ Phase 2 frontend areas: missing-data rendering (never zero), provenance badges, 
 `backend/tests/integration/test_calculations_api.py` has 34 tests against real PostgreSQL, using invented test data. A hand-worked golden case (70 kg maize plus 30 kg soya: CP 20.1 %, ME 3030 kcal/kg, Ca 0.104 %, cost 71 000, 710 per kg, 35 500 per 50 kg) is checked end to end through the API. Other areas: default 13 core nutrients, missing value reported as incomplete (never zero), recorded zero treated as a real value, selected value only, verification status carried into `data_quality`, species scoping, exact decimal arithmetic, zero-quantity ingredients, the full price rule (cheapest wins, named supplier, no fallback, unavailable, inactive supplier, other currency, transport on and off, transport changing the cheapest supplier, price date boundaries), validation (all problems reported together) and read-only repeatability.
 As a check that the tests can fail, the price rule and the missing-value rule were each broken on purpose and the relevant tests failed.
 
+## Formulation screen (Phase 5C)
+`frontend/tests/formulation.test.tsx`: request contents, shortfall, missing data and missing price display, no duplicate ingredient, stale results cleared, server error and retry. Frontend total: 35 tests.
+
 ## Formulation evaluation API (Phase 5B)
 `backend/tests/integration/test_evaluate_api.py` covers met, deficient, excess, missing-data, batch-mismatch and no-target results, plus invalid targets and malformed bodies, using invented test data. Backend total: 280 tests, 100% line coverage of `app/`.

@@ -42,7 +42,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/formulation",
     label: "Formulation",
     short: "Formulate",
-    phase: 5,
+    phase: null,
     summary: "Manual multi-ingredient formulation with live nutrient analysis.",
   },
   {

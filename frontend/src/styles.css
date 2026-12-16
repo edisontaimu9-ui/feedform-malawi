@@ -209,3 +209,7 @@ h3, h4 { margin: 0 0 0.5rem; font-size: 1rem; }
 .square strong { display: block; font-size: 1.2rem; }
 .square small { color: var(--muted); }
 .square > .square-target { border: 2px solid var(--brand); }
+
+/* ---- Phase 5: formulation rows ---- */
+.line { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; align-items: end; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+.line > .field:first-child { grid-column: 1 / -1; min-width: 0; }
