@@ -63,7 +63,11 @@ See completion report in the chat hand-off; summary:
 - No ESLint yet; no browser-level (end-to-end) tests until Phase 10.
 
 ## Phase 3 — Nutritional calculation engine: IN PROGRESS
-Stages: **3A** pure engine + unit tests (done) · **3B** service and API (load selected values and prices, resolve price rule, `POST /api/v1/calculations/analyse`, integration tests) · **3C** docs, hardening and phase report.
+Stages: **3A** pure engine + unit tests (done) · **3B** service and API (done) · **3C** docs, hardening and phase report.
 
 **3A delivered:** `app/domain/nutrition` (models, units, engine): weighted-average composition for any nutrient code, missing-data handling (never zero), contribution reports, verification roll-up, inclusion %, cost (total, per kg, per 50 kg, per 100 kg), display rounding, kcal↔MJ constant. 37 unit tests, 100% coverage of the module; hand-calculated golden cases, rounding, invalid input, scaling and ordering invariants. See FORMULATION_METHODOLOGY.md section 1.
 **3A not yet done:** no database access or API (3B); no frontend (analysis UI arrives with Phase 5).
+
+**3B delivered:** `POST /api/v1/calculations/analyse` (read-only). `calculation_service` loads the selected nutrient value per ingredient (species-aware) and hands plain numbers to the 3A engine. `price_resolution_service` implements the documented price rule (price date, currency, named or cheapest supplier, optional transport, no silent fallback, no price is never zero) and reports which price was used and why. The response carries `missing_data`, `data_quality` (weakest verification, fully verified flag) and a notice that results are not an adequacy assessment. No database changes, no migration.
+**3B verified (real PostgreSQL 16):** 220 backend tests pass (28 new), 100% line coverage of `app/`, ruff check and format, and mypy strict clean (app and tests). Two deliberate rule breaks were caught by the new tests.
+**3B not done / limitations:** no frontend (analysis UI arrives with Phase 5); inclusion limits, available quantity and minimum order are not checked here (Phases 5, 7 and 8); the lowest-price rule is a documented default, not a recommendation, and Phase 8 adds supplier comparison; prices in a different currency are never converted; Docker and CI still not run in this environment.

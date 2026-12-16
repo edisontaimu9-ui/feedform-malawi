@@ -1,6 +1,6 @@
 # FeedForm Malawi — API Design
 
-Status: Phase 1 and Phase 2 endpoints implemented; later phases are design only. Base path `/api/v1`. JSON. OpenAPI served by FastAPI at `/docs` (non-production).
+Status: Phase 1, Phase 2 and Phase 3B endpoints implemented; later phases are design only. Base path `/api/v1`. JSON. OpenAPI served by FastAPI at `/docs` (non-production).
 
 ## 1. Conventions
 - **Versioning**: URL prefix `/api/v1`. Breaking changes → `/api/v2`.
@@ -53,12 +53,36 @@ Money is returned as fixed 4-decimal strings (`"1250.5000"`); input may be a str
 ### Phase 3–5 — calculation and manual formulation
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/calculations/nutrient-analysis` | Body: `{ingredients:[{ingredient_id, quantity_kg}], batch_size_kg?}` → composition, cost, per-ingredient contributions, `missing_data` |
+| POST | `/calculations/analyse` | **IMPLEMENTED (3B).** Composition, cost, contributions and `missing_data` for stored ingredients. Details below. |
 | POST | `/calculations/pearson-square` | Two ingredients (or raw concentrations), target, batch → parts, %, kg, validation |
 | POST | `/formulations` | Save manual/pearson formulation |
 | GET | `/formulations`, `/formulations/{id}` | List / retrieve |
 | PATCH/DELETE | `/formulations/{id}` | Edit / archive |
 | POST | `/formulations/{id}/evaluate` | Evaluate against a specification |
+
+#### `POST /calculations/analyse` (Phase 3B, implemented)
+Read-only and repeatable: nothing is saved. Uses each ingredient's *selected* nutrient value and a resolved supplier price (rule in FORMULATION_METHODOLOGY.md section 1).
+
+Request:
+```json
+{
+  "ingredients": [
+    {"ingredient_id": 1, "quantity_kg": 70},
+    {"ingredient_id": 2, "quantity_kg": 30, "supplier_id": 5}
+  ],
+  "nutrient_codes": ["cp", "me_poultry"],
+  "currency_code": "MWK",
+  "include_transport": false,
+  "price_date": "2026-06-01",
+  "species_code": "poultry"
+}
+```
+Only `ingredients` is required. `supplier_id` per ingredient is optional (default: cheapest effective price). `nutrient_codes` defaults to the 13 core nutrients, returned in the application's nutrient order. `currency_code` defaults to the default currency, `include_transport` to the `include_transport_in_price` setting, `price_date` to today and `species_code` to `poultry`. Quantities may be 0 (ignored) but the batch total must be greater than 0.
+
+Response fields: `price_date`, `currency`, `total_kg`, `ingredients[]` (`inclusion_pct`, `cost`, and `price` showing the supplier, price, transport, effective price, `selection` and a `note` explaining the choice), `nutrients[]` (`status` complete or incomplete, exact `value`, rounded `display_value`, `covered_pct`, `missing_ingredients`, `weakest_verification`, per-ingredient `contributions`), `cost` (`total`, `per_kg`, `per_50kg`, `per_100kg` as decimal strings, null when any ingredient in the batch has no price), `missing_data` (`nutrients[]`, `prices[]`), `data_quality`, `warnings[]` and a `notice`.
+
+A nutrient with a missing value is `incomplete` with `value: null`. It is never calculated as zero. Errors: 422 `VALIDATION_ERROR` for malformed bodies, 422 `DOMAIN_RULE_VIOLATION` for unknown, inactive or duplicate ingredients, unknown or inactive suppliers, unknown nutrient codes, species or currency, and a zero batch total. All problems in one request are listed together in `details`.
+
 
 ### Phase 6 — specifications
 | Method | Path | Purpose |

@@ -1,6 +1,6 @@
 # FeedForm Malawi — Formulation Methodology
 
-Status: section 1 implemented and verified (Phase 3, stage 3A); other sections are planned and are finalised in the phase named.
+Status: section 1 implemented and verified (Phase 3, stages 3A and 3B); other sections are planned and are finalised in the phase named.
 
 ## 1. Weighted-average composition (Phase 3)
 For nutrient n over ingredients i with quantity q_i (kg) and nutrient value v_in (as-fed, in the nutrient's unit):
@@ -14,8 +14,18 @@ Implementation notes (`backend/app/domain/nutrition`, no database or web depende
 - A value of `0` is a real value. A nutrient with no selected value is *absent*. Ingredients with quantity 0 are ignored when deciding completeness.
 - Each nutrient result carries: exact `value`, rounded `display_value`, `status` (complete/incomplete), `missing_ingredients`, `covered_pct` (share of the batch weight that has data), `weakest_verification` (verified > unverified > estimated; the weakest among contributing values) and per-ingredient `contributions` (kg-weighted amount added to 1 kg of mixture, and its % share of the total when complete).
 - Rounding is applied only for display, half-up: % → 3 decimals, kcal/kg → 1, MJ/kg → 3, mg/kg and IU/kg → 1. Currency totals are rounded half-up to the currency's minor units (2 for MWK).
-- Cost: the caller supplies one price per ingredient (price resolution rules arrive with the service layer in stage 3B). If any ingredient in the batch has no price, cost is `incomplete` and no total is shown. Per-50 kg and per-100 kg costs are cost/kg × 50 and × 100.
+- Cost: the engine takes one price per ingredient from its caller (the price rule below). If any ingredient in the batch has no price, cost is `incomplete` and no total is shown. Per-50 kg and per-100 kg costs are cost/kg × 50 and × 100.
 - The only unit conversion is kcal ↔ MJ with 1 kcal = 0.004184 MJ. Nutrients are never silently converted.
+
+Price resolution (stage 3B, `price_resolution_service`). The rule is reported back with every result, so the price used is never a guess:
+1. Only prices in effect on the price date count (`effective_from <= date` and `effective_to` empty or `>= date`). The date defaults to today.
+2. Only prices in the requested currency count. Currencies are never converted.
+3. If the caller names a supplier for an ingredient, that supplier's price is used, even when marked unavailable (a warning is returned). A named supplier with no usable price gives "no price". It never falls back to another supplier.
+4. Otherwise the cheapest effective price among active suppliers is used. Prices marked unavailable are ignored. Ties go to the older price record, so results are deterministic.
+5. Effective price = `price_per_kg`, plus `transport_cost_per_kg` when transport is included (the `include_transport_in_price` setting, overridable per request). Transport therefore can change which supplier is cheapest.
+6. If nothing qualifies, the ingredient has no price. Cost is then `incomplete`. A missing price is never treated as zero.
+
+Nutrient values (stage 3B): only the *selected* value per ingredient and nutrient is used. Species-specific nutrients (e.g. poultry ME) use the value recorded for the requested species (default poultry); other nutrients use the species-neutral value. Unselected alternatives are ignored, and deleting the selected value leaves a gap that is reported as missing.
 - Inclusion % = q_i / Σq × 100 (exact; sums to 100).
 
 ## 2. Pearson Square (Phase 4)

@@ -1,6 +1,15 @@
 from fastapi import APIRouter
 
-from app.api.v1 import data_sources, ingredients, prices, reference, settings, suppliers, system
+from app.api.v1 import (
+    calculations,
+    data_sources,
+    ingredients,
+    prices,
+    reference,
+    settings,
+    suppliers,
+    system,
+)
 
 api_router = APIRouter()
 api_router.include_router(system.router)
@@ -10,3 +19,4 @@ api_router.include_router(data_sources.router)
 api_router.include_router(ingredients.router)
 api_router.include_router(suppliers.router)
 api_router.include_router(prices.router)
+api_router.include_router(calculations.router)
