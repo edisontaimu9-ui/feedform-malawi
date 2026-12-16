@@ -1,7 +1,8 @@
 from datetime import date
+from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.common import Money, Quantity
 from app.schemas.ingredient import VerificationStatus
@@ -136,4 +137,62 @@ class AnalyseResponse(BaseModel):
     missing_data: MissingData
     data_quality: DataQuality
     warnings: list[str]
+    notice: str
+
+
+Concentration = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=4)]
+
+
+class PearsonInput(BaseModel):
+    """One side of the square: a stored ingredient, or a typed-in concentration."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    ingredient_id: DbId | None = None
+    value: Concentration | None = None
+    # Label for a typed-in value.
+    name: Annotated[str, Field(min_length=1, max_length=120)] | None = None
+
+    @model_validator(mode="after")
+    def _one_source(self) -> "PearsonInput":
+        if (self.ingredient_id is None) == (self.value is None):
+            raise ValueError("Give either ingredient_id or value, not both")
+        if self.ingredient_id is not None and self.name is not None:
+            raise ValueError("name is only used with a typed-in value")
+        return self
+
+
+class PearsonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    a: PearsonInput
+    b: PearsonInput
+    target: Concentration
+    batch_kg: Kg
+    nutrient_code: Code = "cp"
+    species_code: Code = "poultry"
+
+
+class PearsonShareOut(BaseModel):
+    ingredient_id: int | None
+    name: str
+    source: Literal["stored", "entered"]
+    # None for typed-in values: nothing is known about where they came from.
+    verification: VerificationStatus | None
+    concentration: Quantity
+    parts: Quantity
+    inclusion_pct: Quantity
+    quantity_kg: Quantity
+
+
+class PearsonResponse(BaseModel):
+    nutrient_code: str
+    nutrient_name: str
+    unit: str
+    basis: str
+    target: Quantity
+    batch_kg: Quantity
+    total_parts: Quantity
+    a: PearsonShareOut
+    b: PearsonShareOut
     notice: str

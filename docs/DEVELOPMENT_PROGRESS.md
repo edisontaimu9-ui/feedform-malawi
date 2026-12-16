@@ -83,6 +83,8 @@ Stages: **3A** pure engine + unit tests (done) · **3B** service and API (done) 
 - Recommended next: Phase 4, Pearson Square.
 
 ## Phase 4 — Pearson Square: IN PROGRESS
-Stages: **4A** pure engine + unit tests (done) · **4B** API · **4C** screen · **4D** hardening and phase report.
+Stages: **4A** pure engine + unit tests (done) · **4B** API (done) · **4C** screen · **4D** hardening and phase report.
 
 **4A delivered:** `app/domain/pearson`: cross-differences, parts, percentages and batch quantities in exact `Decimal`; quantities rounded to the gram and summing to the batch; unreachable targets and invalid numbers rejected. No API, database or UI changes yet.
+
+**4B delivered:** `POST /api/v1/calculations/pearson-square` for stored or typed-in values. A missing selected value is an error, never zero. No database changes. No UI yet.
