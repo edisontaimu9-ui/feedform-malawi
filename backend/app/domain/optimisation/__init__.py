@@ -1,6 +1,7 @@
 """Least-cost optimisation by linear programming (Phase 7). No database or web dependencies."""
 
 from app.domain.optimisation.engine import (
+    GRAM,
     VERIFY_TOLERANCE,
     MissingData,
     OptimisationResult,
@@ -10,6 +11,7 @@ from app.domain.optimisation.engine import (
 )
 
 __all__ = [
+    "GRAM",
     "VERIFY_TOLERANCE",
     "MissingData",
     "OptimisationResult",

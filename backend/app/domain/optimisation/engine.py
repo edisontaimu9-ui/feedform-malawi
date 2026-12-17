@@ -16,12 +16,17 @@ Rules:
     as optimal (status "solver_error").
   - Ingredients are sorted by key before solving, so the answer does not depend on input order.
 
-7A returns unrounded quantities. Gram rounding and the strict final check come in 7B.
+Whole grams (7B): the solver's answer is rounded to the gram so that the quantities add up
+to the batch exactly, then every limit is checked again with exact arithmetic and no
+tolerance. If rounding breaks a limit, the problem is solved again with each nutrient limit
+moved inward by the most that rounding can shift it (plus a small solver margin), and the
+result is flagged `tightened_for_rounding`. If no valid whole-gram mix exists the status is
+"rounding_failed". The batch must be a whole number of grams.
 """
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from typing import Literal
 
 import numpy as np
@@ -30,7 +35,9 @@ from scipy.optimize import linprog
 from app.domain.formulation import Target
 from app.domain.nutrition import CalculationError, to_decimal
 
-OptimisationStatus = Literal["optimal", "infeasible", "unbounded", "missing_data", "solver_error"]
+OptimisationStatus = Literal[
+    "optimal", "infeasible", "unbounded", "missing_data", "solver_error", "rounding_failed"
+]
 
 # Largest absolute number accepted anywhere; keeps float conversion safe.
 MAX_ABS = Decimal("1e12")
@@ -39,6 +46,10 @@ VERIFY_TOLERANCE = Decimal("1e-6")
 _SNAP = 1e-9
 _QUANT = Decimal("1e-9")
 _HUNDRED = Decimal(100)
+# Quantities are recorded to the gram.
+GRAM = Decimal("0.001")
+# Extra room, relative to the largest value in a nutrient row, for the solver's own tolerance.
+_SOLVER_MARGIN = Decimal("1e-6")
 
 
 @dataclass(frozen=True)
@@ -77,10 +88,15 @@ class OptimisationResult:
     status: OptimisationStatus
     message: str
     batch_kg: Decimal
-    # The next four are empty or None unless status is "optimal".
+    # The next six are empty or None unless status is "optimal".
     ingredients: tuple[OptimisedIngredient, ...] = ()
     total_cost: Decimal | None = None
     cost_per_kg: Decimal | None = None
+    cost_per_50kg: Decimal | None = None
+    cost_per_100kg: Decimal | None = None
+    # True when the nutrient limits had to be moved slightly inward so that whole-gram
+    # quantities still meet the original limits (the cost can then be marginally higher).
+    tightened_for_rounding: bool = False
     # Value of every nutrient that has a limit, in the nutrient's unit.
     nutrients: Mapping[str, Decimal] = field(default_factory=dict)
     # Filled only for "missing_data".
@@ -130,6 +146,10 @@ def _validate(
         return None if raw is None else number(raw, field_name)
 
     batch = number(batch_kg, "batch_kg", positive=True)
+    if batch is not None and batch % GRAM != 0:
+        issues.append(
+            {"field": "batch_kg", "issue": "must be a whole number of grams (multiples of 0.001)"}
+        )
     if not ingredients:
         issues.append({"field": "ingredients", "issue": "at least one ingredient is required"})
 
@@ -262,12 +282,16 @@ def _verify(
     quantities: Sequence[Decimal],
     batch: Decimal,
     targets: Mapping[str, Target],
+    tolerance: Decimal,
 ) -> tuple[dict[str, Decimal], str | None]:
     """Exact re-check of every constraint. Returns nutrient values and the first problem."""
     values: dict[str, Decimal] = {}
     problem: str | None = None
-    if abs(sum(quantities) - batch) > VERIFY_TOLERANCE:
+    if abs(sum(quantities) - batch) > tolerance:
         problem = "quantities do not add up to the batch"
+    for item, qty in zip(items, quantities, strict=True):
+        if qty < item.lower_kg - tolerance or qty > item.upper_kg + tolerance:
+            problem = problem or f"{item.ing.key} is outside its inclusion limits"
     for code in sorted(targets):
         # An ingredient that cannot be used has quantity zero, so a missing value adds nothing.
         total = sum(
@@ -276,15 +300,75 @@ def _verify(
         value = total / batch
         values[code] = value
         target = targets[code]
-        if target.minimum is not None and value < target.minimum - VERIFY_TOLERANCE * max(
+        if target.minimum is not None and value < target.minimum - tolerance * max(
             Decimal(1), abs(target.minimum)
         ):
             problem = problem or f"{code} is below its minimum"
-        if target.maximum is not None and value > target.maximum + VERIFY_TOLERANCE * max(
+        if target.maximum is not None and value > target.maximum + tolerance * max(
             Decimal(1), abs(target.maximum)
         ):
             problem = problem or f"{code} is above its maximum"
     return values, problem
+
+
+def _to_grams(
+    items: Sequence[_Item],
+    quantities: Sequence[Decimal],
+    batch: Decimal,
+    targets: Mapping[str, Target],
+) -> tuple[list[Decimal] | None, dict[str, Decimal], str | None]:
+    """Round to whole grams so the total equals the batch, then check with no tolerance.
+
+    Each quantity is floored (within its limits) and the missing grams go, one at a time, to
+    the ingredient with the largest remainder (ties: lowest key). Returns the quantities, or
+    None and the reason when no valid whole-gram mix results.
+    """
+    lows = [int((i.lower_kg / GRAM).to_integral_value(ROUND_CEILING)) for i in items]
+    highs = [int((i.upper_kg / GRAM).to_integral_value(ROUND_FLOOR)) for i in items]
+    if any(lo > hi for lo, hi in zip(lows, highs, strict=True)):
+        return None, {}, "an ingredient's limits do not include a whole gram"
+    grams: list[int] = []
+    remainders: list[Decimal] = []
+    for qty, lo, hi in zip(quantities, lows, highs, strict=True):
+        exact = qty / GRAM
+        base = min(max(int(exact.to_integral_value(ROUND_FLOOR)), lo), hi)
+        grams.append(base)
+        remainders.append(exact - base)
+    gap = int(batch / GRAM) - sum(grams)
+    while gap != 0:
+        step = 1 if gap > 0 else -1
+        options = [
+            n
+            for n in range(len(items))
+            if (grams[n] < highs[n] if step > 0 else grams[n] > lows[n])
+        ]
+        if not options:
+            return None, {}, "the quantities cannot be made to add up to the batch in whole grams"
+        pick = max(options, key=lambda n: remainders[n] * step)
+        grams[pick] += step
+        remainders[pick] -= step
+        gap -= step
+    rounded = [Decimal(g) * GRAM for g in grams]
+    values, problem = _verify(items, rounded, batch, targets, Decimal(0))
+    return (None, values, problem) if problem else (rounded, values, None)
+
+
+def _tightened(
+    items: Sequence[_Item], batch: Decimal, targets: Mapping[str, Target]
+) -> dict[str, Target] | None:
+    """Move each limit inward by the most that whole-gram rounding can shift the nutrient
+    (under 1 g per ingredient) plus a solver margin. None if a minimum would pass its maximum."""
+    result: dict[str, Target] = {}
+    for code, target in targets.items():
+        values = [abs(i.nutrients.get(code, Decimal(0))) for i in items if i.usable]
+        shift = sum(values, Decimal(0)) * GRAM / batch
+        margin = shift + _SOLVER_MARGIN * max([Decimal(1), *values])
+        low = None if target.minimum is None else target.minimum + margin
+        high = None if target.maximum is None else target.maximum - margin
+        if low is not None and high is not None and low > high:
+            return None
+        result[code] = Target(low, high)
+    return result
 
 
 def optimise_least_cost(
@@ -292,11 +376,12 @@ def optimise_least_cost(
     ingredients: Sequence[OptimiserIngredient],
     targets: Mapping[str, Target],
 ) -> OptimisationResult:
-    """Find the cheapest mix that meets every limit, or say why none was returned.
+    """Find the cheapest whole-gram mix that meets every limit, or say why none was returned.
 
     Invalid input raises `CalculationError`. Everything else is a status on the result:
     "optimal", "infeasible" (no mix meets all limits), "unbounded" (cannot normally happen,
-    reported rather than hidden), "missing_data" (a price or value is absent) or
+    reported rather than hidden), "missing_data" (a price or value is absent),
+    "rounding_failed" (a mix exists but not one that is valid in whole grams) or
     "solver_error" (the solver failed, or its answer did not pass the exact re-check).
     """
     batch, items, clean = _validate(batch_kg, ingredients, targets)
@@ -321,12 +406,31 @@ def optimise_least_cost(
     if code != 0 or fractions is None:
         return OptimisationResult("solver_error", f"The solver failed: {solver_message}", batch)
 
-    quantities = _quantities(items, fractions, batch)
-    values, problem = _verify(items, quantities, batch, clean)
+    exact = _quantities(items, fractions, batch)
+    _, problem = _verify(items, exact, batch, clean, VERIFY_TOLERANCE)
     if problem is not None:
         return OptimisationResult(
             "solver_error", f"The solver's answer failed the final check: {problem}.", batch
         )
+
+    rounded, values, problem = _to_grams(items, exact, batch, clean)
+    tightened = False
+    if rounded is None:
+        # Rounding broke a limit. Solve again with the limits moved inward.
+        tight = _tightened(items, batch, clean)
+        if tight is None:
+            return _rounding_failed(batch, problem)
+        code, fractions, solver_message = _solve(items, batch, tight)
+        if code == 2:
+            return _rounding_failed(batch, problem)
+        if code != 0 or fractions is None:
+            return OptimisationResult("solver_error", f"The solver failed: {solver_message}", batch)
+        rounded, values, problem = _to_grams(
+            items, _quantities(items, fractions, batch), batch, clean
+        )
+        if rounded is None:
+            return _rounding_failed(batch, problem)
+        tightened = True
 
     rows = tuple(
         OptimisedIngredient(
@@ -336,15 +440,27 @@ def optimise_least_cost(
             qty / batch * _HUNDRED,
             qty * (item.price or Decimal(0)),
         )
-        for item, qty in zip(items, quantities, strict=True)
+        for item, qty in zip(items, rounded, strict=True)
     )
     total = sum((r.cost for r in rows), Decimal(0))
+    per_kg = total / batch
     return OptimisationResult(
         "optimal",
         "Least-cost formulation found.",
         batch,
         ingredients=rows,
         total_cost=total,
-        cost_per_kg=total / batch,
+        cost_per_kg=per_kg,
+        cost_per_50kg=per_kg * 50,
+        cost_per_100kg=per_kg * 100,
+        tightened_for_rounding=tightened,
         nutrients=values,
+    )
+
+
+def _rounding_failed(batch: Decimal, problem: str | None) -> OptimisationResult:
+    return OptimisationResult(
+        "rounding_failed",
+        f"No valid formulation in whole grams could be written: {problem}.",
+        batch,
     )

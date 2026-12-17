@@ -37,11 +37,11 @@ def test_two_ingredients_match_hand_calculation() -> None:
     )
     assert r.status == "optimal"
     soya = next(i for i in r.ingredients if i.key == "soya")
-    assert abs(soya.quantity_kg - D(1100) / 37) < D("1e-6")
-    assert r.cost_per_kg is not None and abs(r.cost_per_kg - D(59) / 37) < D("1e-6")
-    assert r.total_cost is not None and abs(r.total_cost - D(5900) / 37) < D("1e-4")
-    assert abs(r.nutrients["cp"] - 20) < D("1e-6")
-    assert sum(i.quantity_kg for i in r.ingredients) - 100 < D("1e-6")
+    assert abs(soya.quantity_kg - D(1100) / 37) <= D("0.001")  # within one gram
+    assert r.cost_per_kg is not None and abs(r.cost_per_kg - D(59) / 37) < D("0.001")
+    assert r.total_cost is not None and abs(r.total_cost - D(5900) / 37) < D("0.1")
+    assert D(20) <= r.nutrients["cp"] < D("20.001")
+    assert sum(i.quantity_kg for i in r.ingredients) == 100
 
 
 def test_three_ingredients_match_brute_force_grid() -> None:
@@ -100,7 +100,7 @@ def test_maximum_nutrient_limit() -> None:
     mix = [ing("maize", "3", "9"), ing("soya", "1", "46")]
     r = optimise_least_cost(100, mix, {"cp": Target(maximum=D(20))})
     assert r.status == "optimal"
-    assert abs(r.nutrients["cp"] - 20) < D("1e-6")
+    assert D("19.999") < r.nutrients["cp"] <= D(20)
 
 
 def test_infeasible_is_reported_not_returned_as_a_mix() -> None:
@@ -163,9 +163,9 @@ def test_batch_size_scales_quantities_not_proportions() -> None:
     small = optimise_least_cost(100, mix, limits)
     big = optimise_least_cost(2500, mix, limits)
     assert small.cost_per_kg is not None and big.cost_per_kg is not None
-    assert abs(small.cost_per_kg - big.cost_per_kg) < D("1e-9")
+    assert abs(small.cost_per_kg - big.cost_per_kg) < D("0.001")
     for a, b in zip(small.ingredients, big.ingredients, strict=True):
-        assert abs(a.inclusion_pct - b.inclusion_pct) < D("1e-6")
+        assert abs(a.inclusion_pct - b.inclusion_pct) < D("0.001")
 
 
 def test_mixed_nutrient_scales_are_handled() -> None:
@@ -176,7 +176,7 @@ def test_mixed_nutrient_scales_are_handled() -> None:
         100, [maize, lime], {"me": Target(minimum=D(3000)), "ca": Target(minimum=D("0.9"))}
     )
     assert r.status == "optimal"
-    assert r.nutrients["me"] >= 3000 - D("1e-6") and r.nutrients["ca"] >= D("0.9") - D("1e-6")
+    assert r.nutrients["me"] >= 3000 and r.nutrients["ca"] >= D("0.9")
 
 
 @pytest.mark.parametrize(
@@ -264,3 +264,190 @@ def test_a_wrong_solver_answer_above_maximum_and_wrong_total(monkeypatch) -> Non
     _stub(monkeypatch, 0, [0.4, 0.4])
     r = optimise_least_cost(100, mix, {})
     assert r.status == "solver_error" and "do not add up" in r.message
+
+
+# --- 7B: whole grams, exact check, cost totals ---------------------------------------------
+
+
+def _is_whole_grams(value: D) -> bool:
+    return value % D("0.001") == 0
+
+
+def test_quantities_are_whole_grams_and_add_up_exactly() -> None:
+    mix = [
+        ing("maize", "1.0", "9", "3300"),
+        ing("soya", "3.0", "46", "2500"),
+        ing("oil", "5.0", "0", "8000", max_inclusion_pct=D(6)),
+        ing("bran", "0.8", "14", "1900"),
+    ]
+    r = optimise_least_cost(137, mix, {"cp": Target(minimum=D(20)), "me": Target(minimum=D(3000))})
+    assert r.status == "optimal"
+    assert all(_is_whole_grams(i.quantity_kg) for i in r.ingredients)
+    assert sum(i.quantity_kg for i in r.ingredients) == 137
+    assert r.nutrients["cp"] >= 20 and r.nutrients["me"] >= 3000
+
+
+def test_cost_totals_per_kg_per_bag_and_per_100_kg() -> None:
+    mix = [ing("a", "2.5", "10"), ing("b", "4", "30")]
+    r = optimise_least_cost(200, mix, {"cp": Target(minimum=D(10))})
+    assert r.total_cost == sum(i.cost for i in r.ingredients)
+    assert r.cost_per_kg == r.total_cost / 200
+    assert r.cost_per_50kg == r.cost_per_kg * 50
+    assert r.cost_per_100kg == r.cost_per_kg * 100
+    assert r.cost_per_100kg == 2 * r.cost_per_50kg
+
+
+def test_rounding_that_breaks_a_limit_triggers_a_tightened_solve() -> None:
+    # Exact soya is 297.2972... kg. Rounded down to 297.297 kg the mix has 19.99999 % CP.
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    r = optimise_least_cost(1000, mix, {"cp": Target(minimum=D(20))})
+    assert r.status == "optimal" and r.tightened_for_rounding is True
+    assert r.nutrients["cp"] >= 20  # exact, no tolerance
+    assert all(_is_whole_grams(i.quantity_kg) for i in r.ingredients)
+    # The price of tightening is tiny.
+    assert r.cost_per_kg is not None and abs(r.cost_per_kg - D(59) / 37) < D("0.0001")
+
+
+def test_a_limit_met_after_rounding_is_not_tightened() -> None:
+    r = optimise_least_cost(
+        100, [ing("maize", "1", "9"), ing("soya", "3", "46")], {"cp": Target(minimum=D(20))}
+    )
+    assert r.status == "optimal" and r.tightened_for_rounding is False
+
+
+def test_maximum_limit_uses_the_tightened_path_too() -> None:
+    mix = [ing("maize", "3", "9"), ing("soya", "1", "46")]
+    r = optimise_least_cost(1000, mix, {"cp": Target(maximum=D(20))})
+    assert r.status == "optimal" and r.nutrients["cp"] <= 20
+
+
+def test_batch_must_be_whole_grams() -> None:
+    with pytest.raises(CalculationError) as err:
+        optimise_least_cost("100.0005", [ing("a", "1")], {})
+    assert "batch_kg" in {i["field"] for i in err.value.issues}
+
+
+def test_limits_inside_one_gram_cannot_be_written() -> None:
+    # 0.0003 to 0.0004 kg of "a" holds no whole gram.
+    mix = [
+        ing("a", "1", "9", min_inclusion_pct=D("0.0003"), max_inclusion_pct=D("0.0004")),
+        ing("b", "2", "9"),
+    ]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(5))})
+    assert r.status == "rounding_failed" and r.ingredients == () and r.cost_per_kg is None
+    assert "whole gram" in r.message
+
+
+def test_caps_that_cannot_add_up_in_whole_grams() -> None:
+    # 33.3333 + 66.6667 = 100 kg exactly, but their whole-gram floors total 99.999 kg.
+    mix = [
+        ing("a", "1", "9", max_inclusion_pct=D("33.3333")),
+        ing("b", "2", "9", max_inclusion_pct=D("66.6667")),
+    ]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(5))})
+    assert r.status == "rounding_failed" and "add up to the batch" in r.message
+
+
+def test_a_minimum_inclusion_that_is_not_a_whole_gram_is_rounded_up() -> None:
+    mix = [
+        ing("a", "9", "9", min_inclusion_pct=D("12.3456")),
+        ing("b", "9", "9", min_inclusion_pct=D("12.3456")),
+        ing("c", "9", "9", min_inclusion_pct=D("12.3456")),
+        ing("d", "1", "9"),
+    ]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(5))})
+    assert r.status == "optimal"
+    by_key = {i.key: i.quantity_kg for i in r.ingredients}
+    assert by_key["a"] == by_key["b"] == by_key["c"] == D("12.346")
+    assert sum(by_key.values()) == 100
+
+
+def test_limits_too_tight_to_leave_room_for_rounding_fail_cleanly() -> None:
+    # A single feasible point: CP must be exactly 20 %, reachable only at 11/37 soya.
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    r = optimise_least_cost(1000, mix, {"cp": Target(D(20), D(20))})
+    assert r.status == "rounding_failed" and r.ingredients == ()
+
+
+def test_tightened_solve_that_fails_is_a_solver_error(monkeypatch) -> None:
+    real = engine_module.linprog
+    calls = []
+
+    def flaky(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            return real(*a, **k)
+        return SimpleNamespace(status=4, x=None, message="numerical difficulties")
+
+    monkeypatch.setattr(engine_module, "linprog", flaky)
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    r = optimise_least_cost(1000, mix, {"cp": Target(minimum=D(20))})
+    assert r.status == "solver_error" and r.ingredients == ()
+
+
+def test_a_tightened_answer_that_still_fails_the_exact_check_is_never_optimal(monkeypatch) -> None:
+    real = engine_module._to_grams
+    calls = []
+
+    def always_fails(*a, **k):
+        calls.append(1)
+        return (None, {}, "cp is below its minimum")
+
+    monkeypatch.setattr(engine_module, "_to_grams", always_fails)
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    r = optimise_least_cost(1000, mix, {"cp": Target(minimum=D(20))})
+    assert r.status == "rounding_failed" and len(calls) == 2
+    assert real is not always_fails
+
+
+def test_exact_check_catches_an_ingredient_over_its_cap() -> None:
+    item = engine_module._Item(ing("a", "1", max_inclusion_pct=D(10)), D(1), {}, D(0), D(10))
+    _, problem = engine_module._verify([item], [D(60)], D(60), {}, D(0))
+    assert problem == "a is outside its inclusion limits"
+    assert engine_module._verify([item], [D(10)], D(10), {}, D(0))[1] is None
+
+
+def test_tightened_solve_found_infeasible_is_rounding_failed(monkeypatch) -> None:
+    real = engine_module.linprog
+    calls = []
+
+    def second_call_infeasible(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            return real(*a, **k)
+        return SimpleNamespace(status=2, x=None, message="infeasible")
+
+    monkeypatch.setattr(engine_module, "linprog", second_call_infeasible)
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    r = optimise_least_cost(1000, mix, {"cp": Target(minimum=D(20))})
+    assert r.status == "rounding_failed" and r.ingredients == ()
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_random_problems_always_give_a_valid_whole_gram_answer_or_a_status(seed: int) -> None:
+    rng = random.Random(seed)
+    n = rng.randint(2, 6)
+    mix = [
+        ing(
+            f"i{k}",
+            str(round(rng.uniform(0.2, 6), 2)),
+            str(round(rng.uniform(0, 60), 2)),
+            str(round(rng.uniform(0, 9000), 1)),
+            max_inclusion_pct=D(rng.choice([100, 60, 40, 15, 5])),
+        )
+        for k in range(n)
+    ]
+    limits = {
+        "cp": Target(minimum=D(str(round(rng.uniform(5, 30), 2)))),
+        "me": Target(minimum=D(str(round(rng.uniform(1000, 4000), 1)))),
+    }
+    batch = rng.choice([50, 100, 137, 1000, 2500])
+    r = optimise_least_cost(batch, mix, limits)
+    assert r.status in {"optimal", "infeasible", "rounding_failed"}
+    if r.status == "optimal":
+        assert sum(i.quantity_kg for i in r.ingredients) == batch
+        assert all(_is_whole_grams(i.quantity_kg) for i in r.ingredients)
+        assert r.nutrients["cp"] >= limits["cp"].minimum  # type: ignore[operator]
+        assert r.nutrients["me"] >= limits["me"].minimum  # type: ignore[operator]
+        for row, source in zip(r.ingredients, sorted(mix, key=lambda m: m.key), strict=True):
+            assert row.quantity_kg <= batch * (source.max_inclusion_pct or D(100)) / 100
