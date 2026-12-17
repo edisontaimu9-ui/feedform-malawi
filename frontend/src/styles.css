@@ -213,3 +213,10 @@ h3, h4 { margin: 0 0 0.5rem; font-size: 1rem; }
 /* ---- Phase 5: formulation rows ---- */
 .line { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; align-items: end; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
 .line > .field:first-child { grid-column: 1 / -1; min-width: 0; }
+
+/* ---- Phase 8D: comparison matrix ---- */
+.matrix-wrap { overflow-x: auto; max-width: 100%; }
+.matrix { border-collapse: collapse; min-width: 100%; font-variant-numeric: tabular-nums; }
+.matrix th, .matrix td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.matrix th:first-child, .matrix td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.matrix thead th { font-size: 0.8rem; color: var(--muted); }

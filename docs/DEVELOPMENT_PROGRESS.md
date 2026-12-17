@@ -179,7 +179,7 @@ Stages: **7A** pure LP engine (done) · **7B** gram rounding, strict check, cost
 - Recommended next: Phase 8, formulation comparison and price management.
 
 ## Phase 8 — Price management and comparison: IN PROGRESS
-Stages: **8A** price history (done) · **8B** supplier comparison (done) · **8C** formulation comparison (API, done) · **8D** comparison screen · **8E** sensitivity analysis (API) · **8F** sensitivity screen · **8G** hardening and phase report.
+Stages: **8A** price history (done) · **8B** supplier comparison (done) · **8C** formulation comparison (API, done) · **8D** comparison screen (done) · **8E** sensitivity analysis (API) · **8F** sensitivity screen · **8G** hardening and phase report.
 
 **8A delivered:** the price panel on an ingredient labels each price Current, Upcoming or Past by date (before, a future price showed as Current and today's as Past), shows the change from the same supplier's previous price, shows quantity available, and lets a mistake be fixed in place (the API already allowed it; the screen did not). Deleting a supplier's newest price now reopens the one it had closed, so the supplier is not left without a current price. No database or dependency changes.
 - Tests: 530 backend (100% line coverage of `app/`), 76 frontend; checked in headless Chromium at 360 px.
@@ -192,3 +192,7 @@ Stages: **8A** price history (done) · **8B** supplier comparison (done) · **8C
 **8C delivered:** `POST /comparisons` compares 2 to 6 saved formulations (an optimised run is compared once it has been saved as one). Ranked on cost per kg among formulations that meet their constraints and have a complete cost; the others are listed with the reason and never ranked. Shows cost per kg, 50 kg and 100 kg, difference from the cheapest, ingredient inclusion and nutrient values side by side, and notes where specifications, stages, price dates, transport basis, currencies or batch sizes differ. Rules in FORMULATION_METHODOLOGY.md section 4c. No database or dependency changes; no screen yet (8D).
 - Tests: 561 backend (100% line coverage of `app/`), 79 frontend.
 - Limitations: compares saved figures only, so it does not re-price a formulation or try other prices, specifications or batch sizes (that is sensitivity analysis, 8E); unsaved optimisation runs cannot be compared; at most 6 formulations; no currency conversion.
+
+**8D delivered:** the Compare screen (`/compare`, in the menu). Tick 2 to 6 saved formulations and press Compare. Shows cost per kg, 50 kg and 100 kg, rank and difference from the cheapest, the reason beside any formulation that is not ranked, the server's notes (different specifications, stages, price dates, transport, currencies or batch sizes), then ingredient inclusion % and nutrient values with their status side by side. The result is cleared as soon as the choice changes, and a late answer for an earlier choice is ignored. All figures come from the server. No backend, database or dependency changes.
+- Tests: 561 backend, 83 frontend (4 new).
+- Limitations: formulations only (an optimiser result must be saved first); the tables scroll sideways on a phone; amounts are shown to 2 decimals; not checked in a real browser.

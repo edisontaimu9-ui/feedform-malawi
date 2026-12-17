@@ -9,6 +9,7 @@ import type {
   ImportResult,
   EvaluateRequest,
   EvaluateResult,
+  FormulationComparison,
   FormulationDetail,
   FeedingStage,
   FormulationSave,
@@ -112,6 +113,11 @@ export const formulationApi = {
   replace: (id: number, data: FormulationSave) =>
     request<FormulationDetail>(`/formulations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   remove: (id: number) => api.delete(`/formulations/${id}`),
+};
+
+export const comparisonApi = {
+  compare: (formulationIds: number[]) =>
+    api.post<FormulationComparison>("/comparisons", { formulation_ids: formulationIds }),
 };
 
 export const calculationApi = {

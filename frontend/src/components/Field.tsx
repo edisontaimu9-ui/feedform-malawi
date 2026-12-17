@@ -82,10 +82,11 @@ export function CheckField(props: {
   checked: boolean;
   onChange: (v: boolean) => void;
   hint?: ReactNode;
+  disabled?: boolean;
 }) {
   return (
     <label className="field check">
-      <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange(e.target.checked)} />
+      <input type="checkbox" checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />
       <span>
         {props.label}
         {props.hint && <span className="field-hint"> {props.hint}</span>}

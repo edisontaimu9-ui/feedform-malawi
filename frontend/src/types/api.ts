@@ -207,6 +207,43 @@ export interface PriceComparison {
   notes: string[];
 }
 
+export interface FormulationComparison {
+  formulations: {
+    id: number;
+    name: string;
+    method: "manual" | "pearson" | "optimised";
+    adequacy_status: FormulationSummary["adequacy_status"];
+    specification_name: string | null;
+    feeding_stage: string | null;
+    batch_size_kg: number;
+    currency: string;
+    price_date: string;
+    transport_included: boolean;
+    total_cost: string | null;
+    cost_per_kg: string | null;
+    cost_per_50kg: string | null;
+    cost_per_100kg: string | null;
+    rank: number | null;
+    difference_per_kg: string | null;
+    difference_pct: number | null;
+    issues: { code: string; message: string }[];
+  }[];
+  cheapest_formulation_id: number | null;
+  ingredients: {
+    ingredient_id: number;
+    name: string;
+    entries: ({ quantity_kg: number; inclusion_pct: number; price_per_kg: string | null; supplier_name: string | null } | null)[];
+  }[];
+  nutrients: {
+    nutrient_code: string;
+    nutrient_name: string;
+    unit: string;
+    entries: ({ value: number | null; status: string; minimum: number | null; maximum: number | null } | null)[];
+  }[];
+  notes: string[];
+  notice: string;
+}
+
 export interface RowIssue {
   row: number;
   column: string | null;

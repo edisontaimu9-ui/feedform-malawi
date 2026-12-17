@@ -68,6 +68,9 @@ Frontend: `tests/optimiser.test.tsx` (14 tests) covers: the page is no longer a 
 - Browser: headless Chromium at 360 px against the real backend and PostgreSQL, optimal and infeasible runs, light theme, plus a dark-theme view of the infeasible result: no horizontal overflow, no page errors.
 - Totals: 529 backend tests with 100% line coverage of `app/`, 73 frontend tests.
 
+## Comparison screen (Phase 8D)
+`frontend/tests/compare.test.tsx` (4): two formulations needed, ids sent, ranking, reasons, notes and both tables shown; the result is cleared when the choice changes and a late answer for the old choice is ignored; at most six can be chosen; fewer than two saved is explained. Totals: 561 backend, 83 frontend; typecheck and build clean. Not checked in a real browser.
+
 ## Formulation comparison (Phase 8C)
 `tests/unit/test_formulation_comparison.py` (ranking, per-kg differences and bag costs, ties, input-order independence, each non-meeting status never ranked, unknown cost, mixed currencies, warning notes) and `tests/integration/test_comparisons_api.py` (6: ranking across batch sizes with the ingredient and nutrient tables, a cheaper failing formulation never cheapest, missing price, mixed currencies, transport basis note, validation and 404). Totals: 561 backend (100% line coverage of `app/`), 79 frontend. ruff, format and mypy strict clean on PostgreSQL 16. No screen yet (8D).
 

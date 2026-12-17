@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { NAV_ITEMS } from "./navigation";
 import { DataSourcesPage } from "./features/sources/DataSourcesPage";
 import { ImportPage } from "./features/importing/ImportPage";
+import { ComparePage } from "./features/compare/ComparePage";
 import { FormulationPage } from "./features/formulation/FormulationPage";
 import { IngredientPage } from "./features/ingredients/IngredientPage";
 import { IngredientsPage } from "./features/ingredients/IngredientsPage";
@@ -28,6 +29,7 @@ export function App() {
           <Route path="ingredients/:id" element={<IngredientPage />} />
           <Route path="pearson-square" element={<PearsonPage />} />
           <Route path="formulation" element={<FormulationPage />} />
+          <Route path="compare" element={<ComparePage />} />
           <Route path="optimiser" element={<OptimiserPage />} />
           <Route path="specifications" element={<SpecificationsPage />} />
           <Route path="suppliers" element={<SuppliersPage />} />

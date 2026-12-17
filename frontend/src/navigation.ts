@@ -53,6 +53,13 @@ export const NAV_ITEMS: NavItem[] = [
     summary: "Least-cost linear-programming formulation.",
   },
   {
+    path: "/compare",
+    label: "Compare",
+    short: "Compare",
+    phase: null,
+    summary: "Compare saved formulations on cost, ingredients and nutrients.",
+  },
+  {
     path: "/reports",
     label: "Reports",
     short: "Reports",
