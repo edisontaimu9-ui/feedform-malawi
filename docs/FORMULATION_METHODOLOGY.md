@@ -45,7 +45,12 @@ Variables: x_i = fraction of batch (0 ≤ x_i ≤ 1) for each selected ingredien
 - Solver: `scipy.optimize.linprog(method="highs")`; deterministic given identical inputs.
 Post-solve validation: recompute every constraint in `Decimal`; if any is violated beyond tolerance (to be fixed in Phase 7, tested), the result is rejected as `error`, never returned as optimal.
 Binding constraints: constraints with slack ≤ tolerance; margins = slack per nutrient.
-Infeasibility diagnosis: report which nutrient/limit groups conflict using a documented procedure (e.g. relaxing constraint groups one at a time to find which restores feasibility). Diagnosis is advisory.
+Infeasibility diagnosis (advisory; `diagnosis.py`), run only after the solver reports no feasible mix, on the same constraints:
+1. Batch check (exact): Σ lower bounds > B (`minimums_exceed_batch`) or Σ upper bounds < B (`cannot_fill_batch`).
+2. Nutrient reach: for each limited nutrient, minimise and maximise Σ v_in x_i over the batch total and ingredient bounds alone. A minimum above the attainable maximum, or a maximum below the attainable minimum, is flagged. Attainable values are rounded inward (to 4 decimals), never overstating what can be reached.
+3. One conflict (deletion filter): the droppable limits are nutrient minimums and maximums, ingredient minimum inclusions, maximum inclusions and available quantities (the last two separately). Taking them in a fixed order (ingredient limits, then nutrient limits by code), each is dropped; if the problem is still infeasible it stays dropped, otherwise it is put back. What remains cannot be met together and becomes feasible when any one member is dropped. This is one such set; a problem can contain several.
+4. Single change: for each member, minimise the slack s ≥ 0 added to that one limit with every other limit unchanged; the limit is moved by s, rounded in the relaxing direction (nutrients to 0.0001, ingredient quantities to the gram), then re-solved to confirm. A value that does not confirm is withheld. `None` means no change to that limit alone is enough.
+The batch total and x_i ≥ 0 are never dropped. Results are for the continuous problem, the basis on which infeasibility was decided.
 Ingredients missing a value for a constrained nutrient are excluded from that run with an explicit warning or the run is blocked — decision confirmed in Phase 7 design review.
 
 ## 5. Safety statement

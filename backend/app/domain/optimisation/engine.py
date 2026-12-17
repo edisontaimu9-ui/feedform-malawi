@@ -26,6 +26,10 @@ result is flagged `tightened_for_rounding`. If no valid whole-gram mix exists th
 Binding constraints and margins (7C): a limit is binding when the solver's own answer sits on
 it (within a small tolerance), meaning it is what stops the cost falling further. Margins are
 reported on the final whole-gram values, so they are exact distances to the original limits.
+
+Infeasibility diagnosis (7D): an "infeasible" result carries a `diagnosis` (see diagnosis.py)
+naming a set of limits that cannot all be met together, what each nutrient can reach with the
+ingredient limits alone, and what changing a single limit would take.
 """
 
 from collections.abc import Mapping, Sequence
@@ -38,6 +42,7 @@ from scipy.optimize import linprog
 
 from app.domain.formulation import Target
 from app.domain.nutrition import CalculationError, to_decimal
+from app.domain.optimisation.diagnosis import InfeasibilityDiagnosis, diagnose
 
 OptimisationStatus = Literal[
     "optimal", "infeasible", "unbounded", "missing_data", "solver_error", "rounding_failed"
@@ -142,6 +147,8 @@ class OptimisationResult:
     ingredient_limits: tuple[IngredientLimit, ...] = ()
     # Filled only for "missing_data".
     missing: tuple[MissingData, ...] = ()
+    # Filled for "infeasible" when the reason could be worked out (7D).
+    diagnosis: InfeasibilityDiagnosis | None = None
 
 
 @dataclass(frozen=True)
@@ -153,6 +160,9 @@ class _Item:
     upper_kg: Decimal
     # Which limit set the upper bound.
     upper_source: Literal["maximum_inclusion", "available_quantity"] = "maximum_inclusion"
+    # The two caps behind the upper bound, in kg (used by the infeasibility diagnosis).
+    inclusion_kg: Decimal | None = None
+    available_kg: Decimal | None = None
 
     @property
     def usable(self) -> bool:
@@ -239,6 +249,7 @@ def _validate(
             continue
         lower = batch * low_pct / _HUNDRED
         upper = batch * high_pct / _HUNDRED
+        inclusion_cap = upper
         source: Literal["maximum_inclusion", "available_quantity"] = "maximum_inclusion"
         if available is not None and available < upper:
             upper, source = available, "available_quantity"
@@ -250,7 +261,7 @@ def _validate(
                     "or the available quantity",
                 }
             )
-        items.append(_Item(ing, price, values, lower, upper, source))
+        items.append(_Item(ing, price, values, lower, upper, source, inclusion_cap, available))
 
     if batch is None or issues:
         raise CalculationError("Invalid optimisation input", issues)
@@ -489,9 +500,11 @@ def optimise_least_cost(
 
     code, fractions, solver_message = _solve(items, batch, clean)
     if code == 2:
-        return OptimisationResult(
-            "infeasible", "No mix of these ingredients meets every limit.", batch
-        )
+        diagnosis = diagnose(items, batch, clean)
+        message = "No mix of these ingredients meets every limit."
+        if diagnosis is None:
+            message += " The reason could not be worked out."
+        return OptimisationResult("infeasible", message, batch, diagnosis=diagnosis)
     if code == 3:
         return OptimisationResult("unbounded", "The problem has no lower cost limit.", batch)
     if code != 0 or fractions is None:

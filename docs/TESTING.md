@@ -10,7 +10,7 @@ Every important calculation has automated tests; mathematical accuracy over UI p
 |---|---|---|
 | Domain unit | pytest | Weighted averages, cost, Pearson, LP builder/validator: normal, rounding, invalid, edge (zero quantities, missing data, single ingredient) |
 | Golden cases | pytest | Hand-calculated examples recorded with the working in the test docstring |
-| Optimiser | pytest | Known small LPs with analytic optimum; infeasible cases; every optimal result re-verified against constraints |
+| Optimiser | pytest | Known small LPs with analytic optimum; infeasible cases with hand-calculated diagnoses (irreducible conflict and suggested changes checked on random problems); every optimal result re-verified against constraints |
 | API/integration | pytest + httpx, PostgreSQL | Endpoints, validation, error envelope, migrations up/down |
 | Database | pytest | Constraints (CHECK, unique, FK RESTRICT), partial unique indexes |
 | Frontend | Vitest + Testing Library | Components, API client error mapping |
