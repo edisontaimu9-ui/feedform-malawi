@@ -8,6 +8,7 @@ import { FormulationPage } from "./features/formulation/FormulationPage";
 import { IngredientPage } from "./features/ingredients/IngredientPage";
 import { IngredientsPage } from "./features/ingredients/IngredientsPage";
 import { NewIngredientPage } from "./features/ingredients/NewIngredientPage";
+import { OptimiserPage } from "./features/optimiser/OptimiserPage";
 import { PearsonPage } from "./features/pearson/PearsonPage";
 import { SpecificationsPage } from "./features/specifications/SpecificationsPage";
 import { SuppliersPage } from "./features/suppliers/SuppliersPage";
@@ -27,6 +28,7 @@ export function App() {
           <Route path="ingredients/:id" element={<IngredientPage />} />
           <Route path="pearson-square" element={<PearsonPage />} />
           <Route path="formulation" element={<FormulationPage />} />
+          <Route path="optimiser" element={<OptimiserPage />} />
           <Route path="specifications" element={<SpecificationsPage />} />
           <Route path="suppliers" element={<SuppliersPage />} />
           <Route path="data-sources" element={<DataSourcesPage />} />

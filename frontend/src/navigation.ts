@@ -49,7 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/optimiser",
     label: "Optimiser",
     short: "Optimise",
-    phase: 7,
+    phase: null,
     summary: "Least-cost linear-programming formulation.",
   },
   {

@@ -14,6 +14,7 @@ import type {
   FormulationSave,
   FormulationSummary,
   Nutrient,
+  OptimiseRequest,
   PearsonRequest,
   PearsonResult,
   NutrientValue,
@@ -21,6 +22,8 @@ import type {
   Price,
   Requirement,
   RequirementInput,
+  RunDetail,
+  RunSummary,
   SpecificationDetail,
   SpecificationInput,
   SpecificationSummary,
@@ -126,4 +129,12 @@ export const specificationApi = {
   putRequirement: (id: number, code: string, data: RequirementInput) =>
     request<Requirement>(`/specifications/${id}/requirements/${code}`, { method: "PUT", body: JSON.stringify(data) }),
   removeRequirement: (id: number, code: string) => api.delete(`/specifications/${id}/requirements/${code}`),
+};
+
+export const optimisationApi = {
+  list: (pageSize = 10) => api.get<Page<RunSummary>>(`/optimisations${qs({ page_size: pageSize })}`),
+  get: (id: number) => api.get<RunDetail>(`/optimisations/${id}`),
+  run: (data: OptimiseRequest) => api.post<RunDetail>("/optimisations", data),
+  save: (id: number, data: { name: string; description?: string }) =>
+    api.post<FormulationDetail>(`/optimisations/${id}/save`, data),
 };

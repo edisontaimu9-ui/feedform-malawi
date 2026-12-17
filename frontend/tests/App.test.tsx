@@ -53,9 +53,9 @@ describe("App", () => {
 
   it("renders every planned module honestly as not yet built", () => {
     stubApi(true);
-    renderAt("/optimiser");
-    expect(screen.getByRole("heading", { name: "Optimiser" })).toBeInTheDocument();
-    expect(screen.getByText("Planned — Phase 7")).toBeInTheDocument();
+    renderAt("/reports");
+    expect(screen.getByRole("heading", { name: "Reports" })).toBeInTheDocument();
+    expect(screen.getByText("Planned — Phase 9")).toBeInTheDocument();
     expect(screen.getByText("This module has not been built yet.")).toBeInTheDocument();
   });
 

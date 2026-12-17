@@ -387,3 +387,122 @@ export interface RequirementInput {
   maximum?: string;
   notes?: string;
 }
+
+// ---- Optimiser (Phase 7). The server sends exact amounts as strings. ----
+
+export type OptimisationStatus =
+  | "optimal"
+  | "infeasible"
+  | "unbounded"
+  | "missing_data"
+  | "solver_error"
+  | "rounding_failed";
+
+export interface OptimiseIngredientInput {
+  ingredient_id: number;
+  min_inclusion_pct?: number;
+  max_inclusion_pct?: number;
+  available_kg?: string;
+}
+
+export interface OptimiseRequest {
+  ingredients: OptimiseIngredientInput[];
+  batch_kg: string;
+  specification_id?: number;
+  targets: Record<string, { minimum?: string; maximum?: string }>;
+}
+
+export interface RunSummary {
+  id: number;
+  status: OptimisationStatus;
+  batch_size_kg: number;
+  currency: string;
+  formulation_id: number | null;
+  created_at: string;
+}
+
+export interface OptimisedIngredient {
+  key: string;
+  name: string;
+  quantity_kg: string;
+  inclusion_pct: string;
+  cost: string;
+}
+
+export interface NutrientMargin {
+  code: string;
+  value: string;
+  minimum: string | null;
+  maximum: string | null;
+  margin_to_minimum: string | null;
+  margin_to_maximum: string | null;
+  minimum_binding: boolean;
+  maximum_binding: boolean;
+}
+
+export interface IngredientLimit {
+  key: string;
+  name: string;
+  limit: "minimum_inclusion" | "maximum_inclusion" | "available_quantity";
+  quantity_kg: string;
+}
+
+export type LimitKind =
+  | "nutrient_minimum"
+  | "nutrient_maximum"
+  | "minimum_inclusion"
+  | "maximum_inclusion"
+  | "available_quantity";
+
+export interface Diagnosis {
+  total_minimum_kg: string;
+  total_maximum_kg: string;
+  batch_problem: "minimums_exceed_batch" | "cannot_fill_batch" | null;
+  nutrient_reach: {
+    code: string;
+    minimum: string | null;
+    maximum: string | null;
+    attainable_minimum: string;
+    attainable_maximum: string;
+    minimum_unreachable: boolean;
+    maximum_unreachable: boolean;
+  }[];
+  conflict: {
+    limit: {
+      kind: LimitKind;
+      value: string;
+      nutrient_code: string | null;
+      ingredient_key: string | null;
+      ingredient_name: string | null;
+    };
+    relaxed_to: string | null;
+  }[];
+  explanation: string[];
+}
+
+export interface OptimisationResult {
+  status: OptimisationStatus;
+  message: string;
+  batch_kg: string;
+  ingredients: OptimisedIngredient[];
+  total_cost: string | null;
+  cost_per_kg: string | null;
+  cost_per_50kg: string | null;
+  cost_per_100kg: string | null;
+  tightened_for_rounding: boolean;
+  nutrients: Record<string, string>;
+  nutrient_margins: NutrientMargin[];
+  ingredient_limits: IngredientLimit[];
+  missing: { ingredient_key: string; ingredient_name: string; item: string }[];
+  diagnosis: Diagnosis | null;
+}
+
+export interface RunDetail extends RunSummary {
+  solver: string;
+  price_date: string;
+  specification: SpecificationRef | null;
+  nutrients: { code: string; name: string; unit: string }[];
+  result: OptimisationResult;
+  warnings: string[];
+  notice: string;
+}
