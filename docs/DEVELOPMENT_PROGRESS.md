@@ -119,3 +119,25 @@ Stages: **5A** pure engine (done) · **5B** API (done) · **5C** workspace scree
 - Not verified: Docker and CI (no runner here); the formulation screen was last checked in a real browser at the end of 5C, and 5D and 5E did not add a browser check.
 - Not checked: whether every other endpoint rejects malformed input as cleanly as the formulation endpoints. Review in Phase 10 at the latest.
 - Recommended next: Phase 6, broiler nutrition requirements.
+
+## Phase 6 — Broiler nutrition requirements: COMPLETE (pending review)
+
+**Delivered:** migration 0005 (`nutritional_specifications`, `specification_requirements`, link columns on `formulations`, 12 digestible amino-acid nutrient definitions); `GET /feeding-stages` and the specification API (list, create, read, edit, status, copy, delete, one-requirement upsert and delete); `specification_id` on `evaluate` and on saving a formulation; a Specifications screen (list, filters, create, edit details, edit requirements, approve, archive, copy, delete); a specification picker on the Formulation page that shows the source, year, stage, breed and digestible basis; saved formulations record the specification they used.
+
+**Rules built in (all covered by tests):**
+- Nothing is seeded or defaulted. A specification without a row for a nutrient has no requirement for it. Every specification needs a data source, and the stage, breed, version and publication year are stored with it.
+- Digestible and total amino acids are separate nutrients, and each digestible basis (standardised, apparent, true ileal) is separate again. A digestible requirement is only ever checked against ingredient values on the same basis. With only a total value, or a value on another basis, the check reports missing data and is never estimated.
+- One specification can use only one digestible basis.
+- Approval needs at least one requirement. Archived specifications are read-only and cannot be used for new formulations. Changing an approved specification flags it as edited by the user. A copy is a flagged draft.
+- Draft specifications and specifications whose source is a user estimate can be used, with a visible warning. A requirement with only a target value cannot be checked and is listed in a warning.
+- A specification used by a saved formulation, or a data source used by a specification, cannot be deleted.
+
+**Decision for the owner:** the digestibility basis used by the Ross 308 documents could not be confirmed here, so all three ileal bases exist as separate nutrients. Check which basis your document states, enter the requirements on that basis, and enter ingredient values on the same basis.
+
+**Verification:** 391 backend tests (325 before) with 100% line coverage of `app/`; ruff, format and mypy strict clean; migration 0005 runs up, down and up again. Each of four safety rules (one basis, archived read-only, used source protected, archived refused in evaluate) was switched off once to confirm a test fails without it. 57 frontend tests (37 before), typecheck and production build pass.
+
+**Phase 6 report**
+- Known limitations: no sign-in yet, so "authorised users" cannot be enforced until Phase 10 (anyone who can reach the app can edit); `target` values are stored and shown but only minimum and maximum are checked; no ratio constraints (Ca:avP) yet; only digestible lysine, methionine, methionine + cystine and threonine have digestible definitions (others can be added by migration); a specification belongs to one stage and a breed is free text; the stage filter assumes the single broiler category; the saved formulation list shows the specification name as saved, not its current name; opening a saved formulation shows limits that differ from its specification as your own targets.
+- Not verified: Docker and CI; the new screens were not opened in a real browser (the test environment has no browser), only exercised through component tests and API tests.
+- Not done on purpose: no Ross 308 values were entered, because they must come from the reviewed document and not from memory.
+- Recommended next: Phase 7, least-cost optimisation. It needs at least one approved specification and ingredient values on the matching basis before it can produce a meaningful result.

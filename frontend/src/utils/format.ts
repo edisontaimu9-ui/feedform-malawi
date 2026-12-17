@@ -69,3 +69,21 @@ export function provenanceLabel(
   if (type === "supplier_provided") return { text: "Supplier-provided (unverified)", tone: "warn" };
   return { text: `${SOURCE_TYPE_LABELS[type]} (unverified)`, tone: "warn" };
 }
+
+/** Plain-language name of a nutrient basis, so digestible bases are never confused. */
+export function basisLabel(basis: string): string {
+  switch (basis) {
+    case "digestible_standardised_ileal":
+      return "digestible, standardised ileal";
+    case "digestible_apparent_ileal":
+      return "digestible, apparent ileal";
+    case "digestible_true_ileal":
+      return "digestible, true ileal";
+    case "total":
+      return "total";
+    case "available":
+      return "available";
+    default:
+      return "";
+  }
+}

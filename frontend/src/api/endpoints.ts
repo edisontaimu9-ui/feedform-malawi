@@ -10,6 +10,7 @@ import type {
   EvaluateRequest,
   EvaluateResult,
   FormulationDetail,
+  FeedingStage,
   FormulationSave,
   FormulationSummary,
   Nutrient,
@@ -18,6 +19,11 @@ import type {
   NutrientValue,
   Page,
   Price,
+  Requirement,
+  RequirementInput,
+  SpecificationDetail,
+  SpecificationInput,
+  SpecificationSummary,
   Supplier,
   SupplierInput,
 } from "../types/api";
@@ -27,6 +33,7 @@ export const referenceApi = {
   nutrients: () => api.get<Nutrient[]>("/nutrients"),
   categories: () => api.get<Category[]>("/ingredient-categories"),
   currencies: () => api.get<Currency[]>("/currencies"),
+  feedingStages: () => api.get<FeedingStage[]>("/feeding-stages"),
 };
 
 export interface IngredientQuery {
@@ -104,4 +111,19 @@ export const formulationApi = {
 export const calculationApi = {
   evaluate: (data: EvaluateRequest) => api.post<EvaluateResult>("/calculations/evaluate", data),
   pearson: (data: PearsonRequest) => api.post<PearsonResult>("/calculations/pearson-square", data),
+};
+
+export const specificationApi = {
+  list: (query: { q?: string; feeding_stage?: string; status?: string; page?: number; page_size?: number }) =>
+    api.get<Page<SpecificationSummary>>(`/specifications${qs(query)}`),
+  get: (id: number) => api.get<SpecificationDetail>(`/specifications/${id}`),
+  create: (data: SpecificationInput) => api.post<SpecificationDetail>("/specifications", data),
+  update: (id: number, data: Partial<SpecificationInput> & { status?: string }) =>
+    api.patch<SpecificationDetail>(`/specifications/${id}`, data),
+  remove: (id: number) => api.delete(`/specifications/${id}`),
+  copy: (id: number, data: { name: string; version: string }) =>
+    api.post<SpecificationDetail>(`/specifications/${id}/copy`, data),
+  putRequirement: (id: number, code: string, data: RequirementInput) =>
+    request<Requirement>(`/specifications/${id}/requirements/${code}`, { method: "PUT", body: JSON.stringify(data) }),
+  removeRequirement: (id: number, code: string) => api.delete(`/specifications/${id}/requirements/${code}`),
 };

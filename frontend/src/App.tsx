@@ -9,6 +9,7 @@ import { IngredientPage } from "./features/ingredients/IngredientPage";
 import { IngredientsPage } from "./features/ingredients/IngredientsPage";
 import { NewIngredientPage } from "./features/ingredients/NewIngredientPage";
 import { PearsonPage } from "./features/pearson/PearsonPage";
+import { SpecificationsPage } from "./features/specifications/SpecificationsPage";
 import { SuppliersPage } from "./features/suppliers/SuppliersPage";
 import { Dashboard } from "./pages/Dashboard";
 import { NotFound } from "./pages/NotFound";
@@ -26,6 +27,7 @@ export function App() {
           <Route path="ingredients/:id" element={<IngredientPage />} />
           <Route path="pearson-square" element={<PearsonPage />} />
           <Route path="formulation" element={<FormulationPage />} />
+          <Route path="specifications" element={<SpecificationsPage />} />
           <Route path="suppliers" element={<SuppliersPage />} />
           <Route path="data-sources" element={<DataSourcesPage />} />
           {NAV_ITEMS.filter((n) => n.phase !== null).map((n) => (

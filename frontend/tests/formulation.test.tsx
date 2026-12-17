@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -33,6 +33,7 @@ function open(evaluate: Handler, extra: Record<string, Handler> = {}) {
     "GET /formulations": extra["GET /formulations"] ?? (() => ({ items: [], total: 0, page: 1, page_size: 200 })),
     "GET /ingredients": () => ({ items: [{ id: 1, name: "Maize" }, { id: 2, name: "Soya" }], total: 2, page: 1, page_size: 200 }),
     "GET /nutrients": () => [nutrient("cp", "Crude protein")],
+    "GET /specifications": extra["GET /specifications"] ?? (() => ({ items: [], total: 0, page: 1, page_size: 200 })),
     "POST /calculations/evaluate": evaluate,
   });
   render(
@@ -153,5 +154,92 @@ describe("Formulation page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE")).toBe(true));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument());
+  });
+});
+
+describe("Formulation page with a specification", () => {
+  const spec = (over: Record<string, unknown> = {}) => ({
+    id: 7,
+    name: "Test starter",
+    version: "2",
+    feeding_stage: { id: 1, code: "starter", name: "Starter" },
+    status: "approved",
+    ...over,
+  });
+  const specs = (items: unknown[]) => () => ({ items, total: items.length, page: 1, page_size: 200 });
+  const ref = {
+    id: 7,
+    name: "Test starter",
+    version: "2",
+    status: "approved",
+    feeding_stage: { id: 1, code: "starter", name: "Starter" },
+    breed_or_strain: "Test strain",
+    source_title: "My reference",
+    source_type: "published_reference",
+    publication_year: 2022,
+    digestible_basis: "digestible_standardised_ileal",
+  };
+
+  it("offers usable specifications only and checks against the chosen one", async () => {
+    const calls = open(() => ({ ...answer, specification: ref }), {
+      "GET /specifications": specs([spec(), spec({ id: 8, name: "Old one", status: "archived" }), spec({ id: 9, name: "Draft one", status: "draft" })]),
+    });
+    await addMaize();
+    const select = screen.getByLabelText(/^Nutritional specification/);
+    expect(within(select).queryByRole("option", { name: /Old one/ })).not.toBeInTheDocument();
+    expect(within(select).getByRole("option", { name: /Draft one.*· draft/ })).toBeInTheDocument();
+    await userEvent.selectOptions(select, "7");
+
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === "/calculations/evaluate").some((c) => (c.body as { specification_id?: number }).specification_id === 7)).toBe(true),
+    );
+    expect(await screen.findByText(/Starter · Test strain · approved · source: My reference \(2022\) · digestible, standardised ileal amino acids/)).toBeInTheDocument();
+  });
+
+  it("sends no specification when none is chosen", async () => {
+    const calls = open(() => answer, { "GET /specifications": specs([spec()]) });
+    await addMaize();
+    await waitFor(() => expect(calls.some((c) => c.path === "/calculations/evaluate")).toBe(true));
+    expect(calls.filter((c) => c.path === "/calculations/evaluate").every((c) => !("specification_id" in (c.body as object)))).toBe(true);
+  });
+
+  it("opens a saved formulation with its specification and does not copy the specification's limits into targets", async () => {
+    const summary = { id: 5, name: "Old mix", specification_id: 7, specification_name: "Test starter (version 2)", feeding_stage: "Starter", batch_size_kg: 100, adequacy_status: "meets", currency: "MWK", total_cost: null, cost_per_kg: "710.00", updated_at: "2026-01-02T10:00:00Z" };
+    open(() => answer, {
+      "GET /specifications": specs([spec()]),
+      "GET /specifications/7": () => ({ requirements: [{ nutrient_code: "cp", minimum: 20, maximum: null }, { nutrient_code: "ca", minimum: 0.9, maximum: 1.1 }] }),
+      "GET /formulations": () => ({ items: [summary], total: 1, page: 1, page_size: 200 }),
+      "GET /formulations/5": () => ({
+        ...summary,
+        ingredients: [{ ingredient_id: 1, name: "Maize", quantity_kg: 100 }],
+        // cp repeats the specification, ca was changed by the user, na is the user's own.
+        nutrients: [
+          { nutrient_code: "cp", minimum: 20, maximum: null },
+          { nutrient_code: "ca", minimum: 0.95, maximum: 1.1 },
+          { nutrient_code: "na", minimum: 0.15, maximum: null },
+        ],
+      }),
+    });
+    expect(await screen.findByText("Specification: Test starter (version 2) · Starter")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Saved formulations (1)"));
+    await userEvent.click(screen.getByRole("button", { name: "Open Old mix" }));
+    await waitFor(() => expect(screen.getByLabelText(/^Nutritional specification/)).toHaveValue("7"));
+    await waitFor(() => expect(screen.getByLabelText("Minimum 1")).toHaveValue("0.95"));
+    expect(screen.getByLabelText("Minimum 2")).toHaveValue("0.15");
+    expect(screen.queryByLabelText("Minimum 3")).not.toBeInTheDocument();
+  });
+
+  it("keeps every saved limit visible when the specification cannot be read, and still offers an archived one", async () => {
+    const summary = { id: 5, name: "Old mix", specification_id: 8, specification_name: "Gone spec (version 1)", feeding_stage: "Starter", batch_size_kg: 100, adequacy_status: "meets", currency: "MWK", total_cost: null, cost_per_kg: null, updated_at: "2026-01-02T10:00:00Z" };
+    open(() => answer, {
+      "GET /specifications": specs([spec()]),
+      "GET /formulations": () => ({ items: [summary], total: 1, page: 1, page_size: 200 }),
+      "GET /formulations/5": () => ({ ...summary, ingredients: [{ ingredient_id: 1, name: "Maize", quantity_kg: 100 }], nutrients: [{ nutrient_code: "cp", minimum: 20, maximum: null }] }),
+    });
+    await userEvent.click(await screen.findByText("Saved formulations (1)"));
+    await userEvent.click(screen.getByRole("button", { name: "Open Old mix" }));
+    await waitFor(() => expect(screen.getByLabelText(/^Nutritional specification/)).toHaveValue("8"));
+    expect(within(screen.getByLabelText(/^Nutritional specification/)).getByRole("option", { name: "Gone spec (version 1)" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Minimum 1")).toHaveValue("20");
   });
 });

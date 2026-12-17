@@ -33,6 +33,12 @@ export function SavedList(props: {
                 {f.cost_per_kg === null ? "cost not known" : `${formatMoney(f.cost_per_kg, f.currency)} per kg`} · saved{" "}
                 {new Date(f.updated_at).toLocaleDateString("en-GB")}
               </div>
+              {f.specification_name && (
+                <div className="muted">
+                  Specification: {f.specification_name}
+                  {f.feeding_stage ? ` · ${f.feeding_stage}` : ""}
+                </div>
+              )}
               <div className="row">
                 <button type="button" className="btn" aria-label={`Open ${f.name}`} onClick={() => props.onOpen(f.id)}>
                   Open

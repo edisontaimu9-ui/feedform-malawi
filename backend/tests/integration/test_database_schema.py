@@ -25,7 +25,7 @@ def test_seed_counts(session: Session) -> None:
     assert count("feeding_stages") == 3
     assert count("currencies") == 1
     assert count("ingredient_categories") == 7
-    assert count("nutrients") == 22
+    assert count("nutrients") == 34
 
 
 def test_seeded_stages_in_order(session: Session) -> None:
@@ -50,11 +50,24 @@ def test_mwk_is_only_currency(session: Session) -> None:
     assert tuple(row) == ("MWK", 2)
 
 
-def test_no_digestible_nutrients_seeded_yet(session: Session) -> None:
-    n = session.execute(
-        text("SELECT count(*) FROM nutrients WHERE basis LIKE 'digestible%'")
-    ).scalar_one()
-    assert n == 0
+def test_digestible_definitions_exist_once_per_basis(session: Session) -> None:
+    """Each digestible amino acid is a separate nutrient per basis, so bases cannot be mixed."""
+    rows = session.execute(
+        text("SELECT code, basis FROM nutrients WHERE basis LIKE 'digestible%' ORDER BY code")
+    ).all()
+    assert len(rows) == 12
+    for amino in ("lys", "met", "metcys", "thr"):
+        assert {b for c, b in rows if c.startswith(f"{amino}_dig_")} == {
+            "digestible_standardised_ileal",
+            "digestible_apparent_ileal",
+            "digestible_true_ileal",
+        }
+
+
+def test_no_nutritional_values_or_requirements_are_seeded(session: Session) -> None:
+    for table in ("ingredient_nutrient_values", "nutritional_specifications"):
+        n = session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one()
+        assert n == 0, table
 
 
 def test_phosphorus_forms_are_distinct_bases(session: Session) -> None:
@@ -118,7 +131,7 @@ def test_downgrade_and_upgrade_roundtrip(engine: Engine, alembic_cfg: Config) ->
     assert "nutrients" not in tables
     command.upgrade(alembic_cfg, "head")
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT count(*) FROM nutrients")).scalar_one() == 22
+        assert conn.execute(text("SELECT count(*) FROM nutrients")).scalar_one() == 34
 
 
 # ---- Phase 2 constraints, exercised directly in SQL ----

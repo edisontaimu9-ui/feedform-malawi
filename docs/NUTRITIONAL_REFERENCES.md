@@ -23,6 +23,8 @@ Initial supported breed: **Ross 308** broilers. Phase 6 will use the official Av
 - Ross 308 Broiler Nutrition Specifications
 - the relevant Ross Broiler Management Handbook
 
+Phase 6 built the specification module (Specifications screen). It holds no requirement values: the owner enters them from the reviewed document and links the data source that records it, so the register below stays the record of what was reviewed.
+
 No requirement is hard-coded until the exact documents are identified and reviewed. For each document the register below must record: title, edition/year, source URL, applicable nutrient basis (e.g. which amino-acid digestibility system, how available phosphorus is defined, energy system), and the date it was reviewed. Cobb and other breeds are added later as additional specifications with their own sources.
 
 ## Source register

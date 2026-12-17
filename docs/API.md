@@ -59,7 +59,6 @@ Money is returned as fixed 4-decimal strings (`"1250.5000"`); input may be a str
 | POST | `/formulations` | **IMPLEMENTED (5D).** Save a manual formulation. Body: as `evaluate`, plus `name` (unique, ignoring case and extra spaces) and optional `description` (blank is stored as none). Recalculated on the server; 422 if quantities do not add up to the batch; 409 if the name is taken |
 | GET | `/formulations`, `/formulations/{id}` | **IMPLEMENTED (5D).** List (newest first, paged) / retrieve the stored snapshot |
 | PUT / DELETE | `/formulations/{id}` | **IMPLEMENTED (5D).** Replace (recalculates) / delete permanently |
-| POST | `/formulations/{id}/evaluate` | Evaluate against a specification |
 
 #### `POST /calculations/analyse` (Phase 3B, implemented)
 Read-only and repeatable: nothing is saved. Uses each ingredient's *selected* nutrient value and a resolved supplier price (rule in FORMULATION_METHODOLOGY.md section 1).
@@ -85,14 +84,27 @@ Response fields: `price_date`, `currency`, `total_kg`, `ingredients[]` (`inclusi
 A nutrient with a missing value is `incomplete` with `value: null`. It is never calculated as zero. Ids must be 1 to 2147483647; nutrient and species codes are letters, digits and underscores; currency codes are three letters. Errors: 422 `VALIDATION_ERROR` for malformed bodies, 422 `DOMAIN_RULE_VIOLATION` for unknown, inactive or duplicate ingredients, unknown or inactive suppliers, unknown nutrient codes, species or currency, and a zero batch total. All problems in one request are listed together in `details`.
 
 
-### Phase 6 — specifications
+### Phase 6 — specifications (IMPLEMENTED)
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/species`, `/production-categories`, `/feeding-stages` | Reference data |
-| GET/POST | `/specifications` | List (filter by stage) / create |
-| GET/PATCH | `/specifications/{id}` | Read / edit (role-gated) |
-| PUT | `/specifications/{id}/requirements` | Replace requirement set |
-| POST | `/specifications/{id}/approve`, `/archive` | Status changes |
+| GET | `/feeding-stages` | Starter, grower, finisher (`id`, `code`, `name`, `sort_order`) |
+| GET | `/specifications` | Paged list. Filters: `q` (name or breed), `feeding_stage` (code), `status` (`draft`, `approved`, `archived`). Ordered by stage, name, version. Each row has its stage, source, `requirement_count`, `is_user_edited` and `digestible_basis` |
+| POST | `/specifications` | Create as a draft. Body: `name`, `version` (default `1`), `feeding_stage_code`, `data_source_id` (**required**), optional `breed_or_strain`, `publication_year` (1900 to 2100), `notes`, and optional starting `requirements` keyed by nutrient code. Name plus version is unique ignoring case and extra spaces (409) |
+| GET | `/specifications/{id}` | Detail with requirements in nutrient order |
+| PATCH | `/specifications/{id}` | Change any of the fields above, or `status`. Approving needs at least one requirement. An archived specification is read-only (409) except for changing its status. Sending `null` or an empty string clears breed, year and notes |
+| DELETE | `/specifications/{id}` | Refused (409) while a saved formulation uses it |
+| POST | `/specifications/{id}/copy` | Body: `name`, `version`. A draft copy with the same source and requirements, flagged `is_user_edited` |
+| PUT | `/specifications/{id}/requirements/{nutrient_code}` | Add or replace one requirement: `minimum`, `target`, `maximum` (at least one; ordered; not above the unit's ceiling) and `notes`. Values are in the nutrient's own unit |
+| DELETE | `/specifications/{id}/requirements/{nutrient_code}` | Remove one (404 if absent). The last requirement of an approved specification stays (422) |
+
+Rules enforced by the server:
+- A nutrient with no requirement row has no requirement. Nothing is defaulted or seeded.
+- Digestible and total values are different nutrients. A requirement for `lys_dig_sid` is checked only against ingredient values for `lys_dig_sid`, never against `lys_total` or another digestible basis.
+- A specification can use only one digestible basis (422 otherwise).
+- Changing anything in an approved specification sets `is_user_edited`.
+- A data source used by a specification cannot be deleted or change its type.
+
+Using a specification: `POST /calculations/evaluate` and `POST /formulations` accept `specification_id`. Its minimum and maximum limits become the targets; entries in `targets` for the same nutrient override it. Archived specifications are refused (422); drafts and user-estimate sources are allowed with a warning. A requirement that has only a target value is listed in a warning because no limit can be checked. The response carries `specification` (name, version, status, stage, breed, source, year, digestible basis). A saved formulation keeps `specification_id`, a `specification_name` snapshot and `feeding_stage`.
 
 ### Phase 7 — optimisation
 | Method | Path | Purpose |

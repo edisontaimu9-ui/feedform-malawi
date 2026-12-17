@@ -2,8 +2,9 @@ from fastapi import APIRouter
 from sqlalchemy import select
 
 from app.api.deps import DbSession
-from app.db.models import Currency, IngredientCategory, Nutrient
+from app.db.models import Currency, FeedingStage, IngredientCategory, Nutrient
 from app.schemas.reference import CurrencyOut, IngredientCategoryOut, NutrientOut
+from app.schemas.specification import FeedingStageOut
 
 router = APIRouter(tags=["reference"])
 
@@ -27,3 +28,8 @@ def list_categories(session: DbSession) -> list[IngredientCategory]:
 @router.get("/currencies", response_model=list[CurrencyOut])
 def list_currencies(session: DbSession) -> list[Currency]:
     return list(session.scalars(select(Currency).order_by(Currency.code)))
+
+
+@router.get("/feeding-stages", response_model=list[FeedingStageOut])
+def list_feeding_stages(session: DbSession) -> list[FeedingStage]:
+    return list(session.scalars(select(FeedingStage).order_by(FeedingStage.sort_order)))

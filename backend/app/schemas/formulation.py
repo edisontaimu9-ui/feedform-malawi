@@ -28,6 +28,10 @@ class FormulationSave(EvaluateRequest):
 class FormulationSummary(BaseModel):
     id: int
     name: str
+    specification_id: int | None
+    # Snapshot taken when saved, so it still reads correctly if the specification is renamed.
+    specification_name: str | None
+    feeding_stage: str | None
     batch_size_kg: Quantity
     adequacy_status: Adequacy
     currency: str

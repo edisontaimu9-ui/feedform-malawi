@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import DomainRuleViolation
-from app.db.models import Nutrient
+from app.db.models import Nutrient, NutritionalSpecification
 from app.domain.formulation import Target, evaluate_formulation
 from app.domain.nutrition import CalculationError
 from app.schemas.calculation import (
@@ -17,8 +17,10 @@ from app.schemas.calculation import (
     EvaluateResponse,
     EvaluationOut,
     NutrientCheckOut,
+    TargetIn,
 )
-from app.services import calculation_service
+from app.schemas.specification import SpecificationRef
+from app.services import calculation_service, specification_service
 from app.services.ingredient_service import CORE_NUTRIENT_CODES
 
 NOTICE = (
@@ -52,7 +54,45 @@ def _with_target_nutrients(session: Session, request: EvaluateRequest) -> list[s
     return list(dict.fromkeys([*base, *request.targets]))
 
 
+def _with_specification(
+    session: Session, request: EvaluateRequest
+) -> tuple[EvaluateRequest, SpecificationRef | None, list[str]]:
+    """Fold the chosen specification's limits into the request's targets."""
+    if request.specification_id is None:
+        return request, None, []
+    spec = session.get(NutritionalSpecification, request.specification_id)
+    if spec is None:
+        raise DomainRuleViolation(
+            "Specification not found",
+            details=[{"field": "specification_id", "issue": "Specification not found"}],
+        )
+    if spec.status == "archived":
+        raise DomainRuleViolation(
+            "Specification is archived",
+            details=[
+                {"field": "specification_id", "issue": "An archived specification cannot be used"}
+            ],
+        )
+    limits, target_only = specification_service.limits_of(spec)
+    targets = {code: TargetIn(minimum=low, maximum=high) for code, (low, high) in limits.items()}
+    targets.update(request.targets)
+    warnings = []
+    if spec.status == "draft":
+        warnings.append("The specification is a draft and has not been approved.")
+    if spec.data_source.source_type == "user_estimate":
+        warnings.append("The specification comes from a user estimate, not a published reference.")
+    if target_only:
+        warnings.append(
+            "Only a target value is stored, so no limit was checked for: "
+            + ", ".join(target_only)
+            + "."
+        )
+    merged = request.model_copy(update={"targets": targets})
+    return merged, specification_service.reference(spec), warnings
+
+
 def evaluate(session: Session, request: EvaluateRequest) -> EvaluateResponse:
+    request, specification, spec_warnings = _with_specification(session, request)
     codes = _with_target_nutrients(session, request)
     analysis, response = calculation_service.run_analysis(
         session, request.model_copy(update={"nutrient_codes": codes})
@@ -80,7 +120,8 @@ def evaluate(session: Session, request: EvaluateRequest) -> EvaluateResponse:
     ]
     base = {name: getattr(response, name) for name in AnalyseResponse.model_fields}
     return EvaluateResponse(
-        **{**base, "notice": NOTICE},
+        **{**base, "notice": NOTICE, "warnings": [*response.warnings, *spec_warnings]},
+        specification=specification,
         evaluation=EvaluationOut(
             status=result.status,
             batch=BatchCheckOut(

@@ -78,6 +78,10 @@ def _apply(session: Session, formulation: Formulation, data: FormulationSave) ->
     formulation.adequacy_status = status
     formulation.currency_code = result.currency
     formulation.price_date = result.price_date
+    spec = result.specification
+    formulation.specification_id = spec.id if spec else None
+    formulation.feeding_stage_id = spec.feeding_stage.id if spec else None
+    formulation.specification_name = f"{spec.name} (version {spec.version})" if spec else None
     formulation.transport_included = any(i.price.transport_included for i in result.ingredients)
     formulation.total_cost = result.cost.total
     formulation.cost_per_kg = result.cost.per_kg
@@ -135,6 +139,9 @@ def _summary(f: Formulation) -> FormulationSummary:
     return FormulationSummary(
         id=f.id,
         name=f.name,
+        specification_id=f.specification_id,
+        specification_name=f.specification_name,
+        feeding_stage=f.feeding_stage.name if f.feeding_stage else None,
         batch_size_kg=f.batch_size_kg,
         adequacy_status=f.adequacy_status,  # type: ignore[arg-type]
         currency=f.currency_code,

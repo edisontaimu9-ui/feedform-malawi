@@ -28,7 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/specifications",
     label: "Specifications",
     short: "Specs",
-    phase: 6,
+    phase: null,
     summary: "Broiler nutritional specifications with documented sources.",
   },
   {

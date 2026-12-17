@@ -230,6 +230,8 @@ export interface PearsonResult {
 export interface EvaluateRequest {
   ingredients: { ingredient_id: number; quantity_kg: string }[];
   batch_kg: string;
+  /** Limits come from this specification; entries in `targets` override it per nutrient. */
+  specification_id?: number;
   targets: Record<string, { minimum?: string; maximum?: string }>;
 }
 
@@ -277,6 +279,7 @@ export interface EvaluateResult {
   data_quality: { fully_verified: boolean; nutrients_incomplete: number };
   warnings: string[];
   notice: string;
+  specification: SpecificationRef | null;
   evaluation: {
     status: EvaluationStatus;
     batch: { batch_kg: number; total_kg: number; difference_kg: number; balanced: boolean };
@@ -291,6 +294,9 @@ export interface FormulationSave extends EvaluateRequest {
 export interface FormulationSummary {
   id: number;
   name: string;
+  specification_id: number | null;
+  specification_name: string | null;
+  feeding_stage: string | null;
   batch_size_kg: number;
   adequacy_status: Exclude<EvaluationStatus, "batch_mismatch">;
   currency: string;
@@ -302,4 +308,82 @@ export interface FormulationSummary {
 export interface FormulationDetail extends FormulationSummary {
   ingredients: { ingredient_id: number; name: string; quantity_kg: number }[];
   nutrients: { nutrient_code: string; minimum: number | null; maximum: number | null }[];
+}
+
+export type SpecStatus = "draft" | "approved" | "archived";
+
+export interface FeedingStage {
+  id: number;
+  code: string;
+  name: string;
+  sort_order: number;
+}
+
+export interface Requirement {
+  nutrient_code: string;
+  nutrient_name: string;
+  unit: string;
+  basis: string;
+  minimum: number | null;
+  target: number | null;
+  maximum: number | null;
+  notes: string | null;
+}
+
+export interface SpecificationSummary {
+  id: number;
+  name: string;
+  version: string;
+  feeding_stage: { id: number; code: string; name: string };
+  breed_or_strain: string | null;
+  source: {
+    id: number;
+    title: string;
+    source_type: SourceType;
+    publisher: string | null;
+    publication_year: number | null;
+    edition: string | null;
+  };
+  publication_year: number | null;
+  status: SpecStatus;
+  is_user_edited: boolean;
+  requirement_count: number;
+  digestible_basis: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SpecificationDetail extends SpecificationSummary {
+  notes: string | null;
+  requirements: Requirement[];
+}
+
+export interface SpecificationRef {
+  id: number;
+  name: string;
+  version: string;
+  status: SpecStatus;
+  feeding_stage: { id: number; code: string; name: string };
+  breed_or_strain: string | null;
+  source_title: string;
+  source_type: SourceType;
+  publication_year: number | null;
+  digestible_basis: string | null;
+}
+
+export interface SpecificationInput {
+  name: string;
+  version: string;
+  feeding_stage_code: string;
+  breed_or_strain: string | null;
+  data_source_id: number;
+  publication_year: number | null;
+  notes: string | null;
+}
+
+export interface RequirementInput {
+  minimum?: string;
+  target?: string;
+  maximum?: string;
+  notes?: string;
 }

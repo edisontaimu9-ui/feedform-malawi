@@ -1,18 +1,13 @@
 from datetime import date
-from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.schemas.common import Money, Quantity
+from app.schemas.common import Code, Concentration, DbId, Money, Quantity
 from app.schemas.ingredient import VerificationStatus
+from app.schemas.specification import SpecificationRef
 
 Kg = Annotated[Quantity, Field(ge=0, max_digits=14, decimal_places=3)]
-# Bounds match the database column type, so an oversized id is a 422 and never a database error.
-DbId = Annotated[int, Field(ge=1, le=2_147_483_647)]
-# Reference codes are plain identifiers. This also keeps NUL and other control characters
-# away from the database.
-Code = Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_]+$")]
 
 
 class AnalyseIngredient(BaseModel):
@@ -140,9 +135,6 @@ class AnalyseResponse(BaseModel):
     notice: str
 
 
-Concentration = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=4)]
-
-
 class PearsonInput(BaseModel):
     """One side of the square: a stored ingredient, or a typed-in concentration."""
 
@@ -211,6 +203,9 @@ class EvaluateRequest(AnalyseRequest):
     """An analysis plus the intended batch size and the targets to check it against."""
 
     batch_kg: Kg
+    # Targets taken from a stored specification (draft or approved, not archived). Any entry in
+    # `targets` for the same nutrient overrides the specification's limits.
+    specification_id: DbId | None = None
     # No defaults: nutrient requirements are never assumed. May be empty (totals check only).
     targets: Annotated[dict[Code, TargetIn], Field(max_length=60)] = Field(default_factory=dict)
 
@@ -243,3 +238,5 @@ class EvaluationOut(BaseModel):
 
 class EvaluateResponse(AnalyseResponse):
     evaluation: EvaluationOut
+    # What the targets came from, when a specification was used.
+    specification: SpecificationRef | None = None

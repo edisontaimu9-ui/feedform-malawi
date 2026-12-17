@@ -14,6 +14,7 @@ from app.db.models.reference import (
     ProductionCategory,
     Species,
 )
+from app.db.models.specification import NutritionalSpecification, SpecificationRequirement
 from app.db.models.supplier import Supplier, SupplierIngredientPrice
 
 __all__ = [
@@ -28,8 +29,10 @@ __all__ = [
     "IngredientCategory",
     "IngredientNutrientValue",
     "Nutrient",
+    "NutritionalSpecification",
     "ProductionCategory",
     "Species",
+    "SpecificationRequirement",
     "Supplier",
     "SupplierIngredientPrice",
 ]

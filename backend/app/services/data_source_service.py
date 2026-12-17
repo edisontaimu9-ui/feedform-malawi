@@ -2,7 +2,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, DomainRuleViolation, NotFoundError
-from app.db.models import DataSource, IngredientNutrientValue
+from app.db.models import DataSource, IngredientNutrientValue, NutritionalSpecification
 from app.schemas.common import PageParams
 from app.schemas.data_source import DataSourceCreate, DataSourceUpdate
 
@@ -61,11 +61,24 @@ def usage_count(session: Session, source_id: int) -> int:
     )
 
 
+def specification_count(session: Session, source_id: int) -> int:
+    return (
+        session.scalar(
+            select(func.count())
+            .select_from(NutritionalSpecification)
+            .where(NutritionalSpecification.data_source_id == source_id)
+        )
+        or 0
+    )
+
+
 def update_data_source(session: Session, source_id: int, data: DataSourceUpdate) -> DataSource:
     source = get_data_source(session, source_id)
     changes = data.model_dump(exclude_unset=True)
     new_type = changes.get("source_type", source.source_type)
-    if new_type != source.source_type and usage_count(session, source_id) > 0:
+    if new_type != source.source_type and (
+        usage_count(session, source_id) > 0 or specification_count(session, source_id) > 0
+    ):
         raise ConflictError(
             "The type of a source that is in use cannot be changed",
             details=[{"field": "source_type", "issue": "Values already reference this source"}],
@@ -84,10 +97,15 @@ def update_data_source(session: Session, source_id: int, data: DataSourceUpdate)
 def delete_data_source(session: Session, source_id: int) -> None:
     source = get_data_source(session, source_id)
     n = usage_count(session, source_id)
-    if n:
+    specs = specification_count(session, source_id)
+    if n or specs:
         raise ConflictError(
-            "Data source is used by nutrient values and cannot be deleted",
-            details=[{"field": "usage", "issue": f"nutrient values: {n}"}],
+            "Data source is used by nutrient values or specifications and cannot be deleted",
+            details=[
+                {"field": "usage", "issue": f"{label}: {count}"}
+                for label, count in (("nutrient values", n), ("specifications", specs))
+                if count
+            ],
         )
     session.delete(source)
     session.flush()

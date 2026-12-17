@@ -10,6 +10,15 @@ Money = Annotated[
     Decimal, PlainSerializer(lambda d: format(d, "f"), return_type=str, when_used="json")
 ]
 
+# Bounds match the database column type, so an oversized id is a 422 and never a database error.
+DbId = Annotated[int, Field(ge=1, le=2_147_483_647)]
+# Reference codes are plain identifiers. This also keeps NUL and other control characters
+# away from the database.
+Code = Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_]+$")]
+# A nutrient concentration, limit or target: never negative, and the same precision as the
+# Numeric(14, 4) columns that store it.
+Concentration = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=4)]
+
 T = TypeVar("T")
 
 

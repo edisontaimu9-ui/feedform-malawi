@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 from app.db.models.ingredient import VERIFICATION_STATUSES, _in_list
+from app.db.models.reference import FeedingStage
 
 METHODS = ("manual", "pearson", "optimised")
 ADEQUACY = ("meets", "fails", "incomplete_data", "not_assessed")
@@ -34,6 +35,7 @@ class Formulation(TimestampMixin, Base):
         CheckConstraint(_in_list("method", METHODS), name="method_valid"),
         CheckConstraint(_in_list("adequacy_status", ADEQUACY), name="adequacy_valid"),
         Index("uq_formulations_name", func.lower(text("name")), unique=True),
+        Index("ix_formulations_specification_id", "specification_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -45,10 +47,20 @@ class Formulation(TimestampMixin, Base):
     currency_code: Mapped[str] = mapped_column(ForeignKey("currencies.code", ondelete="RESTRICT"))
     price_date: Mapped[date] = mapped_column(Date)
     transport_included: Mapped[bool] = mapped_column(Boolean)
+    # Phase 6: the specification the targets came from, if one was chosen. The name is a
+    # snapshot, so the record still reads correctly if the specification is later renamed.
+    feeding_stage_id: Mapped[int | None] = mapped_column(
+        ForeignKey("feeding_stages.id", ondelete="RESTRICT"), nullable=True
+    )
+    specification_id: Mapped[int | None] = mapped_column(
+        ForeignKey("nutritional_specifications.id", ondelete="RESTRICT"), nullable=True
+    )
+    specification_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # NULL when any ingredient had no price.
     total_cost: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
     cost_per_kg: Mapped[Decimal | None] = mapped_column(Numeric, nullable=True)
 
+    feeding_stage: Mapped[FeedingStage | None] = relationship(lazy="joined")
     ingredients: Mapped[list["FormulationIngredient"]] = relationship(
         cascade="all, delete-orphan", order_by="FormulationIngredient.position"
     )

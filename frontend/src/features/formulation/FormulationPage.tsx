@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { calculationApi, formulationApi, ingredientApi, referenceApi } from "../../api/endpoints";
+import { calculationApi, formulationApi, ingredientApi, referenceApi, specificationApi } from "../../api/endpoints";
 import { SelectField, TextField } from "../../components/Field";
 import { FormError } from "../../components/FormError";
 import { useApi } from "../../hooks/useApi";
 import type { EvaluateRequest, EvaluateResult } from "../../types/api";
-import { unitLabel } from "../../utils/format";
+import { basisLabel, unitLabel } from "../../utils/format";
 import { FormulationResult } from "./FormulationResult";
 import { SavedList } from "./SavedList";
 
@@ -25,7 +25,7 @@ interface TargetRow {
 const DELAY_MS = 400;
 
 /** The request for what is filled in so far, or null when there is nothing to analyse yet. */
-function toRequest(lines: Line[], batch: string, targets: TargetRow[]): EvaluateRequest | null {
+function toRequest(lines: Line[], batch: string, targets: TargetRow[], specId: string): EvaluateRequest | null {
   const ingredients = lines
     .filter((l) => l.id && l.quantity.trim())
     .map((l) => ({ ingredient_id: Number(l.id), quantity_kg: l.quantity.trim() }));
@@ -38,7 +38,7 @@ function toRequest(lines: Line[], batch: string, targets: TargetRow[]): Evaluate
       wanted[t.code] = { ...(minimum && { minimum }), ...(maximum && { maximum }) };
     }
   }
-  return { ingredients, batch_kg: batch.trim(), targets: wanted };
+  return { ingredients, batch_kg: batch.trim(), ...(specId && { specification_id: Number(specId) }), targets: wanted };
 }
 
 export function FormulationPage() {
@@ -50,6 +50,10 @@ export function FormulationPage() {
   const [attempt, setAttempt] = useState(0);
   const ingredients = useApi(() => ingredientApi.list({ status: "active", sort: "name", page_size: 200 }));
   const nutrients = useApi(referenceApi.nutrients);
+  // Specifications that can still be chosen. The one a saved record used may be archived since.
+  const specs = useApi(() => specificationApi.list({ page_size: 200 }));
+  const [specId, setSpecId] = useState("");
+  const [openedSpec, setOpenedSpec] = useState<{ id: string; label: string } | null>(null);
 
   // The saved record being edited, and the names it was saved with (some may be inactive now).
   const [opened, setOpened] = useState<{ id: number; names: Record<string, string> } | null>(null);
@@ -59,7 +63,7 @@ export function FormulationPage() {
   const [savedAs, setSavedAs] = useState<{ for: string; name: string } | null>(null);
   const saved = useApi(formulationApi.list);
 
-  const request = toRequest(lines, batch, targets);
+  const request = toRequest(lines, batch, targets, specId);
   const wanted = request ? JSON.stringify(request) : "";
 
   useEffect(() => {
@@ -109,13 +113,33 @@ export function FormulationPage() {
     setSavedAs(null);
     try {
       const record = await formulationApi.get(id);
+      // Limits that only repeat the specification are not the user's own targets.
+      let fromSpec = new Map<string, { minimum: number | null; maximum: number | null }>();
+      if (record.specification_id !== null) {
+        try {
+          const spec = await specificationApi.get(record.specification_id);
+          fromSpec = new Map(spec.requirements.map((r) => [r.nutrient_code, { minimum: r.minimum, maximum: r.maximum }]));
+        } catch {
+          // Without the specification, every saved limit stays visible as a target.
+        }
+      }
       setOpened({ id, names: Object.fromEntries(record.ingredients.map((i) => [String(i.ingredient_id), i.name])) });
       setName(record.name);
+      setSpecId(record.specification_id === null ? "" : String(record.specification_id));
+      setOpenedSpec(
+        record.specification_id === null
+          ? null
+          : { id: String(record.specification_id), label: record.specification_name ?? "Saved specification" },
+      );
       setBatch(String(record.batch_size_kg));
       setLines(record.ingredients.map((i) => ({ key: nextKey.current++, id: String(i.ingredient_id), quantity: String(i.quantity_kg) })));
       setTargets(
         record.nutrients
           .filter((n) => n.minimum !== null || n.maximum !== null)
+          .filter((n) => {
+            const own = fromSpec.get(n.nutrient_code);
+            return !own || own.minimum !== n.minimum || own.maximum !== n.maximum;
+          })
           .map((n) => ({ key: nextKey.current++, code: n.nutrient_code, minimum: String(n.minimum ?? ""), maximum: String(n.maximum ?? "") })),
       );
     } catch (err) {
@@ -142,6 +166,18 @@ export function FormulationPage() {
       .filter(([id]) => !listed.some((x) => String(x.id) === id))
       .map(([value, label]) => ({ value, label })),
   ];
+  const specChoices = [
+    ...(specs.data?.items ?? [])
+      .filter((x) => x.status !== "archived")
+      .map((x) => ({
+        value: String(x.id),
+        label: `${x.name} (version ${x.version}) · ${x.feeding_stage.name}${x.status === "draft" ? " · draft" : ""}`,
+      })),
+  ];
+  if (openedSpec && !specChoices.some((c) => c.value === openedSpec.id)) {
+    specChoices.push({ value: openedSpec.id, label: openedSpec.label });
+  }
+  const usedSpec = current?.result?.specification ?? null;
   const canSave = Boolean(request && name.trim() && current?.result?.evaluation.batch.balanced && !busy);
   const justSaved = savedAs !== null && savedAs.for === `${name.trim()}\n${wanted}`;
 
@@ -189,9 +225,31 @@ export function FormulationPage() {
         </button>
       </section>
 
+      <section className="card form" aria-label="Requirements">
+        <h2>Requirements</h2>
+        <SelectField
+          label="Nutritional specification"
+          placeholder="None (use only my own targets)"
+          hint="Its minimum and maximum limits are checked. Targets below override it for the same nutrient."
+          value={specId}
+          onChange={setSpecId}
+          options={specChoices}
+        />
+        <FormError error={specs.error} />
+        {usedSpec && (
+          <p className="muted">
+            {usedSpec.feeding_stage.name}
+            {usedSpec.breed_or_strain ? ` · ${usedSpec.breed_or_strain}` : ""} · {usedSpec.status} · source:{" "}
+            {usedSpec.source_title}
+            {usedSpec.publication_year ? ` (${usedSpec.publication_year})` : ""}
+            {usedSpec.digestible_basis ? ` · ${basisLabel(usedSpec.digestible_basis)} amino acids` : ""}
+          </p>
+        )}
+      </section>
+
       <section className="card form" aria-label="Targets">
         <h2>Targets</h2>
-        <p className="muted">Optional. Enter limits from your own reference; none are built in yet.</p>
+        <p className="muted">Optional. Your own limits, which override the specification for the same nutrient.</p>
         {targets.map((t, i) => (
           <div className="line" key={t.key}>
             <SelectField

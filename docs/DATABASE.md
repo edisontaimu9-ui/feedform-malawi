@@ -74,7 +74,7 @@ Original design for Phase 10:
 ## 2a. Implemented in Phase 1 (migrations 0001–0002)
 Tables: `species`, `production_categories`, `feeding_stages`, `currencies`, `ingredient_categories`, `nutrients`, `app_settings`. Constraint names follow a fixed naming convention. CHECKs: nutrient `unit`/`basis`/`group` vocabularies, stage day range. FKs are `ON DELETE RESTRICT`.
 Seed (0002), structure only: species `poultry`; category `broiler`; stages `starter`, `grower`, `finisher` (typical days left NULL — to be filled only from a cited source); currency `MWK`; 7 ingredient categories; 22 nutrient definitions (energy, proximate, minerals, 9 total amino acids). No values, prices or requirements. Digestible amino-acid definitions are deferred until the Ross 308 document basis is confirmed.
-Not yet built (later phases): specifications, formulations, optimisation runs, reports.
+Not yet built (later phases): optimisation runs, reports. (Formulations arrived in Phase 5 and specifications in Phase 6, see 2c and 2d.)
 
 ## 2b. Implemented in Phase 2 (migration 0003)
 Tables: `data_sources`, `ingredients`, `ingredient_nutrient_values`, `suppliers`, `supplier_ingredient_prices`. As built, with differences from the original design:
@@ -85,7 +85,12 @@ Tables: `data_sources`, `ingredients`, `ingredient_nutrient_values`, `suppliers`
 - No trigram search index: name search uses `ILIKE` (portable to hosted PostgreSQL without extensions).
 
 ## 2c. Implemented in Phase 5 (migration 0004)
-Tables: `formulations`, `formulation_ingredients`, `formulation_nutrient_results`. As built: no `feeding_stage_id`, `specification_id`, `status` or `created_by` yet; `price_date` and `transport_included` record how the cost was priced; ingredient and supplier names are stored with the snapshot; inclusion limits used are added with the optimiser; targets are stored as `minimum`/`maximum` on each result row; `missing_ingredients` is a JSON list of names. Names are unique ignoring case. Ingredients and nutrients in use are `RESTRICT`; a deleted supplier leaves its name (`SET NULL`).
+Tables: `formulations`, `formulation_ingredients`, `formulation_nutrient_results`. As built in 0004: no `status` or `created_by` yet (`feeding_stage_id` and `specification_id` came with 0005, see 2d); `price_date` and `transport_included` record how the cost was priced; ingredient and supplier names are stored with the snapshot; inclusion limits used are added with the optimiser; targets are stored as `minimum`/`maximum` on each result row; `missing_ingredients` is a JSON list of names. Names are unique ignoring case. Ingredients and nutrients in use are `RESTRICT`; a deleted supplier leaves its name (`SET NULL`).
+
+## 2d. Implemented in Phase 6 (migration 0005)
+Tables: `nutritional_specifications` (unique on lower(name) and version; `data_source_id` NOT NULL, FKs RESTRICT), `specification_requirements` (unique per specification and nutrient; CHECKs: at least one value, non-negative, minimum <= target <= maximum; removed with their specification). `formulations` gains nullable `feeding_stage_id`, `specification_id` (RESTRICT, indexed) and a `specification_name` snapshot.
+Nutrient definitions added (12, no values): digestible lysine, methionine, methionine + cystine and threonine, each once per ileal basis, coded `<aa>_dig_sid` (standardised), `_aid` (apparent), `_tid` (true). The basis the Ross document uses could not be confirmed here, so none was assumed: the owner enters requirements and ingredient values on the basis the document states.
+Not built: `specification_ratios` (Ca:avP), still deferred to the phase that needs it.
 
 ## 3. Constraints and indexes (planned)
 - FKs with `ON DELETE RESTRICT` for anything referenced by saved formulations (ingredients, nutrients, specifications); deleting an in-use ingredient is blocked → deactivate instead (implements "delete with safeguards").
