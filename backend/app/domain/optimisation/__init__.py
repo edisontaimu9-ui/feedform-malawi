@@ -3,7 +3,9 @@
 from app.domain.optimisation.engine import (
     GRAM,
     VERIFY_TOLERANCE,
+    IngredientLimit,
     MissingData,
+    NutrientMargin,
     OptimisationResult,
     OptimisedIngredient,
     OptimiserIngredient,
@@ -13,7 +15,9 @@ from app.domain.optimisation.engine import (
 __all__ = [
     "GRAM",
     "VERIFY_TOLERANCE",
+    "IngredientLimit",
     "MissingData",
+    "NutrientMargin",
     "OptimisationResult",
     "OptimisedIngredient",
     "OptimiserIngredient",

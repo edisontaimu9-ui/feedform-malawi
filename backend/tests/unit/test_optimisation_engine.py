@@ -12,7 +12,12 @@ from scipy.optimize import linprog as real_linprog
 
 from app.domain.formulation import Target
 from app.domain.nutrition import CalculationError
-from app.domain.optimisation import OptimiserIngredient, optimise_least_cost
+from app.domain.optimisation import (
+    NutrientMargin,
+    OptimisationResult,
+    OptimiserIngredient,
+    optimise_least_cost,
+)
 from app.domain.optimisation import engine as engine_module
 
 
@@ -467,3 +472,114 @@ def test_random_problems_always_give_a_valid_whole_gram_answer_or_a_status(seed:
         assert r.nutrients["me"] >= limits["me"].minimum  # type: ignore[operator]
         for row, source in zip(r.ingredients, sorted(mix, key=lambda m: m.key), strict=True):
             assert row.quantity_kg <= batch * (source.max_inclusion_pct or D(100)) / 100
+
+
+# --- 7C: binding constraints and margins ----------------------------------------------------
+
+
+def _margin(result: OptimisationResult, code: str) -> NutrientMargin:
+    return next(m for m in result.nutrient_margins if m.code == code)
+
+
+def test_the_limit_that_sets_the_cost_is_binding_and_others_are_not() -> None:
+    mix = [ing("maize", "1", "9", "3300"), ing("soya", "3", "46", "2500")]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(20)), "me": Target(minimum=D(2000))})
+    assert r.status == "optimal"
+    cp, me = _margin(r, "cp"), _margin(r, "me")
+    assert cp.minimum_binding is True and cp.maximum_binding is False
+    assert cp.margin_to_maximum is None and cp.maximum is None
+    assert cp.margin_to_minimum is not None and 0 <= cp.margin_to_minimum < D("0.001")
+    assert me.minimum_binding is False
+    assert me.margin_to_minimum is not None and me.margin_to_minimum > 1000
+    assert me.value - me.margin_to_minimum == 2000
+
+
+def test_a_maximum_limit_can_bind() -> None:
+    mix = [ing("maize", "3", "9"), ing("soya", "1", "46")]
+    r = optimise_least_cost(100, mix, {"cp": Target(maximum=D(20))})
+    cp = _margin(r, "cp")
+    assert cp.maximum_binding is True and cp.minimum_binding is False
+    assert cp.margin_to_maximum is not None and 0 <= cp.margin_to_maximum < D("0.001")
+
+
+def test_equal_minimum_and_maximum_bind_both_ways() -> None:
+    mix = [ing("a", "1", "10"), ing("b", "2", "40")]
+    r = optimise_least_cost(100, mix, {"cp": Target(D(25), D(25))})
+    cp = _margin(r, "cp")
+    assert r.status == "optimal"
+    assert (cp.minimum_binding, cp.maximum_binding) == (True, True)
+    assert cp.margin_to_minimum == 0 and cp.margin_to_maximum == 0
+
+
+def test_margins_are_never_negative_on_an_optimal_result() -> None:
+    mix = [
+        ing("maize", "1.0", "9", "3300"),
+        ing("soya", "3.0", "46", "2500"),
+        ing("oil", "5.0", "0", "8000", max_inclusion_pct=D(6)),
+    ]
+    limits = {
+        "cp": Target(D(20), D(24)),
+        "me": Target(minimum=D(3000)),
+    }
+    r = optimise_least_cost(1000, mix, limits)
+    assert r.status == "optimal"
+    assert [m.code for m in r.nutrient_margins] == ["cp", "me"]
+    for m in r.nutrient_margins:
+        assert m.value == r.nutrients[m.code]
+        for margin in (m.margin_to_minimum, m.margin_to_maximum):
+            assert margin is None or margin >= 0
+
+
+def test_binding_is_still_found_when_the_tightened_solve_was_used() -> None:
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    r = optimise_least_cost(1000, mix, {"cp": Target(minimum=D(20))})
+    assert r.tightened_for_rounding is True
+    cp = _margin(r, "cp")
+    assert cp.minimum_binding is True
+    assert cp.margin_to_minimum is not None and 0 <= cp.margin_to_minimum < D("0.001")
+
+
+def test_binding_works_for_a_small_value_next_to_a_large_one() -> None:
+    # ME (thousands) binds; calcium (tenths) has room. Different scales must not confuse them.
+    maize = OptimiserIngredient("maize", "Maize", D("1"), {"me": D(3300), "ca": D("0.02")})
+    lime = OptimiserIngredient("lime", "Limestone", D("0.4"), {"me": D(0), "ca": D(38)})
+    r = optimise_least_cost(
+        100, [maize, lime], {"me": Target(minimum=D(3000)), "ca": Target(minimum=D("0.9"))}
+    )
+    assert _margin(r, "me").minimum_binding is True
+    ca = _margin(r, "ca")
+    assert ca.minimum_binding is False and ca.margin_to_minimum is not None
+    assert ca.margin_to_minimum > 1
+
+
+def test_ingredients_held_at_their_limits_are_reported_with_the_limit_kind() -> None:
+    mix = [
+        ing("maize", "3", "9"),
+        ing("soya", "1", "46", max_inclusion_pct=D(20)),
+        ing("fish", "1.5", "60", available_kg=D(5)),
+        ing("bran", "4", "14", min_inclusion_pct=D(10)),
+    ]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(5))})
+    held = {(h.key, h.limit): h.quantity_kg for h in r.ingredient_limits}
+    assert held[("soya", "maximum_inclusion")] == 20
+    assert held[("fish", "available_quantity")] == 5
+    assert held[("bran", "minimum_inclusion")] == 10
+    assert not any(h.key == "maize" for h in r.ingredient_limits)
+
+
+def test_trivial_limits_are_not_reported() -> None:
+    mix = [
+        ing("maize", "1", "9"),
+        ing("soya", "3", "46"),  # unused: sits at a lower limit of zero
+        ing("ghost", "1", "9", max_inclusion_pct=D(0)),  # cannot be used
+    ]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(5))})
+    assert r.ingredient_limits == ()
+
+
+def test_nothing_is_reported_unless_the_result_is_optimal() -> None:
+    r = optimise_least_cost(
+        100, [ing("maize", "1", "9"), ing("soya", "3", "46")], {"cp": Target(minimum=D(50))}
+    )
+    assert r.status == "infeasible"
+    assert r.nutrient_margins == () and r.ingredient_limits == ()

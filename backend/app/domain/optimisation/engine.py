@@ -22,6 +22,10 @@ tolerance. If rounding breaks a limit, the problem is solved again with each nut
 moved inward by the most that rounding can shift it (plus a small solver margin), and the
 result is flagged `tightened_for_rounding`. If no valid whole-gram mix exists the status is
 "rounding_failed". The batch must be a whole number of grams.
+
+Binding constraints and margins (7C): a limit is binding when the solver's own answer sits on
+it (within a small tolerance), meaning it is what stops the cost falling further. Margins are
+reported on the final whole-gram values, so they are exact distances to the original limits.
 """
 
 from collections.abc import Mapping, Sequence
@@ -50,6 +54,8 @@ _HUNDRED = Decimal(100)
 GRAM = Decimal("0.001")
 # Extra room, relative to the largest value in a nutrient row, for the solver's own tolerance.
 _SOLVER_MARGIN = Decimal("1e-6")
+# An ingredient is "at" a bound when within this share of the batch of it.
+_BOUND_TOLERANCE = Decimal("1e-7")
 
 
 @dataclass(frozen=True)
@@ -83,12 +89,45 @@ class OptimisedIngredient:
     cost: Decimal
 
 
+IngredientLimitKind = Literal["minimum_inclusion", "maximum_inclusion", "available_quantity"]
+
+
+@dataclass(frozen=True)
+class NutrientMargin:
+    """Where one limited nutrient ended up, on the final whole-gram mix.
+
+    A margin is the distance to a limit in the nutrient's unit: never negative on an optimal
+    result, and None where that limit does not exist. `*_binding` is true when the limit is
+    what holds the cost up (the solver's answer sat on it).
+    """
+
+    code: str
+    value: Decimal
+    minimum: Decimal | None
+    maximum: Decimal | None
+    margin_to_minimum: Decimal | None
+    margin_to_maximum: Decimal | None
+    minimum_binding: bool
+    maximum_binding: bool
+
+
+@dataclass(frozen=True)
+class IngredientLimit:
+    """An ingredient held at one of its limits by the solver. Not reported: ingredients that
+    cannot be used, a lower limit of zero, or an upper limit that is the whole batch."""
+
+    key: str
+    name: str
+    limit: IngredientLimitKind
+    quantity_kg: Decimal
+
+
 @dataclass(frozen=True)
 class OptimisationResult:
     status: OptimisationStatus
     message: str
     batch_kg: Decimal
-    # The next six are empty or None unless status is "optimal".
+    # The next eight are empty or None unless status is "optimal".
     ingredients: tuple[OptimisedIngredient, ...] = ()
     total_cost: Decimal | None = None
     cost_per_kg: Decimal | None = None
@@ -99,6 +138,8 @@ class OptimisationResult:
     tightened_for_rounding: bool = False
     # Value of every nutrient that has a limit, in the nutrient's unit.
     nutrients: Mapping[str, Decimal] = field(default_factory=dict)
+    nutrient_margins: tuple[NutrientMargin, ...] = ()
+    ingredient_limits: tuple[IngredientLimit, ...] = ()
     # Filled only for "missing_data".
     missing: tuple[MissingData, ...] = ()
 
@@ -110,6 +151,8 @@ class _Item:
     nutrients: dict[str, Decimal]
     lower_kg: Decimal
     upper_kg: Decimal
+    # Which limit set the upper bound.
+    upper_source: Literal["maximum_inclusion", "available_quantity"] = "maximum_inclusion"
 
     @property
     def usable(self) -> bool:
@@ -196,8 +239,9 @@ def _validate(
             continue
         lower = batch * low_pct / _HUNDRED
         upper = batch * high_pct / _HUNDRED
-        if available is not None:
-            upper = min(upper, available)
+        source: Literal["maximum_inclusion", "available_quantity"] = "maximum_inclusion"
+        if available is not None and available < upper:
+            upper, source = available, "available_quantity"
         if lower > upper:
             issues.append(
                 {
@@ -206,7 +250,7 @@ def _validate(
                     "or the available quantity",
                 }
             )
-        items.append(_Item(ing, price, values, lower, upper))
+        items.append(_Item(ing, price, values, lower, upper, source))
 
     if batch is None or issues:
         raise CalculationError("Invalid optimisation input", issues)
@@ -353,6 +397,12 @@ def _to_grams(
     return (None, values, problem) if problem else (rounded, values, None)
 
 
+def _row_scale(items: Sequence[_Item], code: str) -> Decimal:
+    """Largest value of a nutrient among usable ingredients (at least 1): the size of the
+    solver's rounding noise for that nutrient."""
+    return max([Decimal(1), *(abs(i.nutrients.get(code, Decimal(0))) for i in items if i.usable)])
+
+
 def _tightened(
     items: Sequence[_Item], batch: Decimal, targets: Mapping[str, Target]
 ) -> dict[str, Target] | None:
@@ -362,13 +412,54 @@ def _tightened(
     for code, target in targets.items():
         values = [abs(i.nutrients.get(code, Decimal(0))) for i in items if i.usable]
         shift = sum(values, Decimal(0)) * GRAM / batch
-        margin = shift + _SOLVER_MARGIN * max([Decimal(1), *values])
+        margin = shift + _SOLVER_MARGIN * _row_scale(items, code)
         low = None if target.minimum is None else target.minimum + margin
         high = None if target.maximum is None else target.maximum - margin
         if low is not None and high is not None and low > high:
             return None
         result[code] = Target(low, high)
     return result
+
+
+def _binding(
+    items: Sequence[_Item],
+    solved: Sequence[Decimal],
+    solved_targets: Mapping[str, Target],
+    batch: Decimal,
+    rounded: Sequence[Decimal],
+    values: Mapping[str, Decimal],
+    targets: Mapping[str, Target],
+) -> tuple[tuple[NutrientMargin, ...], tuple[IngredientLimit, ...]]:
+    """Margins on the final mix; binding flags from the solver's own answer and the limits
+    it was given (moved inward when the tightened solve was used)."""
+    margins: list[NutrientMargin] = []
+    for code in sorted(targets):
+        target, given = targets[code], solved_targets[code]
+        noise = _SOLVER_MARGIN * _row_scale(items, code)
+        at = sum(q * i.nutrients.get(code, Decimal(0)) for i, q in zip(items, solved, strict=True))
+        at /= batch
+        margins.append(
+            NutrientMargin(
+                code,
+                values[code],
+                target.minimum,
+                target.maximum,
+                None if target.minimum is None else values[code] - target.minimum,
+                None if target.maximum is None else target.maximum - values[code],
+                given.minimum is not None and at - given.minimum <= noise,
+                given.maximum is not None and given.maximum - at <= noise,
+            )
+        )
+    tolerance = _BOUND_TOLERANCE * batch
+    limits: list[IngredientLimit] = []
+    for item, qty, final in zip(items, solved, rounded, strict=True):
+        if not item.usable:
+            continue
+        if item.lower_kg > 0 and qty - item.lower_kg <= tolerance:
+            limits.append(IngredientLimit(item.ing.key, item.ing.name, "minimum_inclusion", final))
+        if item.upper_kg < batch and item.upper_kg - qty <= tolerance:
+            limits.append(IngredientLimit(item.ing.key, item.ing.name, item.upper_source, final))
+    return tuple(margins), tuple(limits)
 
 
 def optimise_least_cost(
@@ -413,6 +504,7 @@ def optimise_least_cost(
             "solver_error", f"The solver's answer failed the final check: {problem}.", batch
         )
 
+    solved, solved_targets = exact, clean
     rounded, values, problem = _to_grams(items, exact, batch, clean)
     tightened = False
     if rounded is None:
@@ -425,9 +517,8 @@ def optimise_least_cost(
             return _rounding_failed(batch, problem)
         if code != 0 or fractions is None:
             return OptimisationResult("solver_error", f"The solver failed: {solver_message}", batch)
-        rounded, values, problem = _to_grams(
-            items, _quantities(items, fractions, batch), batch, clean
-        )
+        solved, solved_targets = _quantities(items, fractions, batch), tight
+        rounded, values, problem = _to_grams(items, solved, batch, clean)
         if rounded is None:
             return _rounding_failed(batch, problem)
         tightened = True
@@ -444,6 +535,7 @@ def optimise_least_cost(
     )
     total = sum((r.cost for r in rows), Decimal(0))
     per_kg = total / batch
+    margins, held = _binding(items, solved, solved_targets, batch, rounded, values, clean)
     return OptimisationResult(
         "optimal",
         "Least-cost formulation found.",
@@ -455,6 +547,8 @@ def optimise_least_cost(
         cost_per_100kg=per_kg * 100,
         tightened_for_rounding=tightened,
         nutrients=values,
+        nutrient_margins=margins,
+        ingredient_limits=held,
     )
 
 
