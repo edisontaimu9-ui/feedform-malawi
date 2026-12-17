@@ -43,7 +43,8 @@ Variables: x_i = fraction of batch (0 ≤ x_i ≤ 1) for each selected ingredien
 - Per-ingredient inclusion: L_i ≤ x_i ≤ U_i (from ingredient defaults, overridable per run; availability limits: x_i ≤ available_kg_i / B)
 - Per-nutrient: Σ v_in x_i ≥ min_n and/or ≤ max_n (only nutrients with a requirement; same basis on both sides)
 - Solver: `scipy.optimize.linprog(method="highs")`; deterministic given identical inputs.
-Post-solve validation: recompute every constraint in `Decimal`; if any is violated beyond tolerance (to be fixed in Phase 7, tested), the result is rejected as `error`, never returned as optimal.
+Post-solve validation: every constraint is recomputed in `Decimal` with a tolerance of 1e-6 (relative to the limit; the batch-total allowance also grows with batches above 1,000 t). A failure gives `solver_error`, never `optimal`.
+Whole grams: quantities are rounded to the gram, add up to the batch exactly and are re-checked with no tolerance. If rounding breaks a limit, the problem is solved again with nutrient limits moved slightly inward. If that fails too the status is `rounding_failed`. This is not a search of every whole-gram mix, so on very small batches a valid one can exist and not be found.
 Binding constraints: constraints with slack ≤ tolerance; margins = slack per nutrient.
 Infeasibility diagnosis (advisory; `diagnosis.py`), run only after the solver reports no feasible mix, on the same constraints:
 1. Batch check (exact): Σ lower bounds > B (`minimums_exceed_batch`) or Σ upper bounds < B (`cannot_fill_batch`).
@@ -51,7 +52,7 @@ Infeasibility diagnosis (advisory; `diagnosis.py`), run only after the solver re
 3. One conflict (deletion filter): the droppable limits are nutrient minimums and maximums, ingredient minimum inclusions, maximum inclusions and available quantities (the last two separately). Taking them in a fixed order (ingredient limits, then nutrient limits by code), each is dropped; if the problem is still infeasible it stays dropped, otherwise it is put back. What remains cannot be met together and becomes feasible when any one member is dropped. This is one such set; a problem can contain several.
 4. Single change: for each member, minimise the slack s ≥ 0 added to that one limit with every other limit unchanged; the limit is moved by s, rounded in the relaxing direction (nutrients to 0.0001, ingredient quantities to the gram), then re-solved to confirm. A value that does not confirm is withheld. `None` means no change to that limit alone is enough.
 The batch total and x_i ≥ 0 are never dropped. Results are for the continuous problem, the basis on which infeasibility was decided.
-Ingredients missing a value for a constrained nutrient are excluded from that run with an explicit warning or the run is blocked — decision confirmed in Phase 7 design review.
+Missing data: if an ingredient that could be used lacks a price, or a value for a limited nutrient, nothing is solved (`missing_data`) and the gaps are listed.
 
 ## 5. Safety statement
 Feasible ≠ safe. Outputs always carry: professional review required before commercial feeding; flags for data quality (non-laboratory values), aflatoxin-susceptible ingredients, anti-nutritional factor limits, and premix rates as per manufacturer. Ca and available P are evaluated together; amino acid bases are never mixed.

@@ -326,3 +326,53 @@ describe("Optimiser page", () => {
     expect(screen.queryByText(/changed the inputs/)).not.toBeInTheDocument();
   });
 });
+
+const earlierRun = {
+  "GET /optimisations": () => ({
+    items: [{ id: 8, status: "infeasible", batch_size_kg: 100, currency: "MWK", formulation_id: null, created_at: "2026-12-16T09:00:00Z" }],
+    total: 1,
+    page: 1,
+    page_size: 10,
+  }),
+  "GET /optimisations/8": () => infeasible,
+};
+
+/** A response the test releases when it chooses. */
+function held<T>(value: T) {
+  let release = () => {};
+  const promise = new Promise<T>((resolve) => {
+    release = () => resolve(value);
+  });
+  return { handler: () => promise, release };
+}
+
+describe("Optimiser page: late responses", () => {
+  it("does not let a slow run replace a run opened after it", async () => {
+    const slow = held(optimal);
+    open(slow.handler, earlierRun);
+    await fillMinimum();
+    await userEvent.click(runButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Open run 8" }));
+    await screen.findByRole("region", { name: "Why no mix exists" });
+    slow.release();
+    await waitFor(() => expect(runButton()).toBeEnabled());
+    expect(screen.getByRole("region", { name: "Why no mix exists" })).toBeInTheDocument();
+    expect(screen.queryByText("Least-cost mix found")).not.toBeInTheDocument();
+  });
+
+  it("does not let a finishing save bring back the run that was saved", async () => {
+    const slow = held({ id: 41, name: "Starter v1" });
+    open(() => optimal, { ...earlierRun, "POST /optimisations/7/save": slow.handler });
+    await fillMinimum();
+    await userEvent.click(runButton());
+    await screen.findByText("Least-cost mix found");
+    await userEvent.type(screen.getByLabelText("Formulation name"), "Starter v1");
+    await userEvent.click(screen.getByRole("button", { name: "Save as formulation" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open run 8" }));
+    await screen.findByRole("region", { name: "Why no mix exists" });
+    slow.release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByRole("region", { name: "Why no mix exists" })).toBeInTheDocument();
+    expect(screen.queryByText("Least-cost mix found")).not.toBeInTheDocument();
+  });
+});

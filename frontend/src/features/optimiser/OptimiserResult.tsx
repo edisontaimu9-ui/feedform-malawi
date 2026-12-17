@@ -8,7 +8,7 @@ const STATUS: Record<OptimisationStatus, { text: string; tone: PillTone }> = {
   unbounded: { text: "Problem is not bounded", tone: "bad" },
   missing_data: { text: "Cannot solve: missing data", tone: "warn" },
   solver_error: { text: "The solver did not give a usable answer", tone: "bad" },
-  rounding_failed: { text: "No whole-gram mix meets every limit", tone: "bad" },
+  rounding_failed: { text: "Could not round to whole grams", tone: "bad" },
 };
 
 const LIMIT_TEXT = {

@@ -83,51 +83,62 @@ export function OptimiserPage() {
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
 
+  // Counts runs started and opened, so that only the latest request may change the screen.
+  const latest = useRef(0);
+
   const { request, problem } = toRequest(lines, batch, targets, specId);
   const wanted = request ? JSON.stringify(request) : "";
   const defaults = new Map((ingredients.data?.items ?? []).map((x) => [String(x.id), x]));
 
   async function run() {
     if (!request) return;
+    const ticket = ++latest.current;
     setBusy(true);
     setError(null);
     setSaveError(null);
     setSavedName(null);
     try {
       const result = await optimisationApi.run(request);
+      // The run is recorded either way, so the list is refreshed even if it is no longer wanted here.
+      runs.reload();
+      if (ticket !== latest.current) return;
       setShown({ run: result, from: wanted });
       setName("");
-      runs.reload();
     } catch (err) {
-      setError(toApiError(err));
+      if (ticket === latest.current) setError(toApiError(err));
     } finally {
       setBusy(false);
     }
   }
 
   async function open(id: number) {
+    const ticket = ++latest.current;
     setError(null);
     setSaveError(null);
     setSavedName(null);
     try {
-      setShown({ run: await optimisationApi.get(id), from: null });
+      const result = await optimisationApi.get(id);
+      if (ticket !== latest.current) return;
+      setShown({ run: result, from: null });
       setName("");
     } catch (err) {
-      setError(toApiError(err));
+      if (ticket === latest.current) setError(toApiError(err));
     }
   }
 
   async function save() {
     if (!shown) return;
+    const ticket = latest.current;
     setSaving(true);
     setSaveError(null);
     try {
       const saved = await optimisationApi.save(shown.run.id, { name: name.trim() });
+      runs.reload();
+      if (ticket !== latest.current) return;
       setSavedName(saved.name);
       setShown({ run: { ...shown.run, formulation_id: saved.id }, from: shown.from });
-      runs.reload();
     } catch (err) {
-      setSaveError(toApiError(err));
+      if (ticket === latest.current) setSaveError(toApiError(err));
     } finally {
       setSaving(false);
     }

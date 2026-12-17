@@ -114,7 +114,7 @@ Using a specification: `POST /calculations/evaluate` and `POST /formulations` ac
 | GET | `/optimisations/{id}` | One run with its result and warnings |
 | POST | `/optimisations/{id}/save` | Save an `optimal` run as a formulation (`name`, `description`) |
 
-- `status`: `optimal`, `infeasible`, `unbounded`, `missing_data`, `solver_error`, `rounding_failed`. All are 201 and recorded; quantities are returned only when `optimal`.
+- `status`: `optimal`, `infeasible`, `unbounded`, `missing_data`, `solver_error`, `rounding_failed`. All are 201 and recorded; quantities are returned only when `optimal`. `rounding_failed` means rounding to whole grams broke a limit; it does not prove that no whole-gram mix exists.
 - At least one nutrient limit is required.
 - Limits left out fall back to the ingredient defaults. With no recorded maximum, none is applied and a warning names the ingredient. Ingredients marked unavailable are not used.
 - Save returns 409 if the run is already saved, or if prices, nutrient values or limits have changed since it ran.

@@ -59,3 +59,11 @@ Totals: 391 backend tests with 100% line coverage of `app/`, 57 frontend tests. 
 
 ## Optimiser screen (Phase 7F)
 Frontend: `tests/optimiser.test.tsx` (14 tests) covers: the page is no longer a placeholder; Run is disabled, with the reason shown, until there is an ingredient and a specification or target; non-numeric inclusion limits are blocked; the request contains only what was filled in (blank limits are left to the recorded defaults); recorded defaults are shown beside the limit boxes; "Add all available ingredients" skips unavailable ones; the optimal result (mix, costs, binding margins, limits reached, warnings); the infeasible explanation uses nutrient names and units and states the single change that would allow a mix; missing data is listed without assuming values; server errors are shown; an optimal run is saved under a name and the server's refusal is shown; a notice appears when inputs change after a run; an earlier run can be reopened. `tests/App.test.tsx` now checks the still-planned Reports module. Frontend total: 71 tests. No backend changes.
+
+## Optimiser hardening (Phase 7G)
+- Probe of `/optimisations` with malformed, extreme and unknown input (duplicate and unknown ingredients, suppliers, currency, species and specification; non-finite, over-long and contradictory numbers; extreme price dates; bad ids, pages and names; malformed JSON): no 500 responses. The probe script was temporary.
+- Fixed: batches near the largest accepted size returned `solver_error` (3 tests). The `rounding_failed` message and screen label claimed more than the method proves (1 test).
+- Fixed: a slow run or save could replace a run opened after it (2 tests, both failed before the fix). `tests/helpers.ts` now awaits handlers so that responses can be delayed.
+- Speed on a developer container, 100 ingredients and 60 limited nutrients, random data: feasible about 0.03 s, infeasible with diagnosis about 1.6 s. Not a load test.
+- Browser: headless Chromium at 360 px against the real backend and PostgreSQL, optimal and infeasible runs, light theme, plus a dark-theme view of the infeasible result: no horizontal overflow, no page errors.
+- Totals: 529 backend tests with 100% line coverage of `app/`, 73 frontend tests.

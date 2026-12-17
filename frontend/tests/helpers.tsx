@@ -13,7 +13,7 @@ export function mockApi(routes: Record<string, Handler>) {
     for (const [key, handler] of Object.entries(routes)) {
       const [m, p] = key.split(" ");
       if (m === method && new RegExp(`^${p}$`).test(path)) {
-        const out = handler(url, init);
+        const out = await handler(url, init);
         if (out instanceof Response) return out;
         return new Response(out === undefined ? null : JSON.stringify(out), {
           status: out === undefined ? 204 : 200,

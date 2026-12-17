@@ -583,3 +583,25 @@ def test_nothing_is_reported_unless_the_result_is_optimal() -> None:
     )
     assert r.status == "infeasible"
     assert r.nutrient_margins == () and r.ingredient_limits == ()
+
+
+@pytest.mark.parametrize("batch", ["1e9", "5e10", "99999999999.999"])
+def test_very_large_batches_are_solved_exactly(batch: str) -> None:
+    ingredients = [
+        OptimiserIngredient("1", "maize", D(500), {"cp": D(9)}),
+        OptimiserIngredient("2", "soya", D(1200), {"cp": D(46)}),
+    ]
+    result = optimise_least_cost(D(batch), ingredients, {"cp": Target(D(20), None)})
+    assert result.status == "optimal"
+    assert sum(i.quantity_kg for i in result.ingredients) == D(batch)
+    assert result.nutrients["cp"] >= 20
+
+
+def test_rounding_failure_does_not_claim_that_no_mix_exists() -> None:
+    ingredients = [
+        OptimiserIngredient("1", "maize", D(500), {"cp": D(9)}),
+        OptimiserIngredient("2", "soya", D(1200), {"cp": D(46)}),
+    ]
+    result = optimise_least_cost(D("0.001"), ingredients, {"cp": Target(D(20), None)})
+    assert result.status == "rounding_failed"
+    assert "try a larger batch" in result.message

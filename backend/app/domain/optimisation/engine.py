@@ -20,8 +20,9 @@ Whole grams (7B): the solver's answer is rounded to the gram so that the quantit
 to the batch exactly, then every limit is checked again with exact arithmetic and no
 tolerance. If rounding breaks a limit, the problem is solved again with each nutrient limit
 moved inward by the most that rounding can shift it (plus a small solver margin), and the
-result is flagged `tightened_for_rounding`. If no valid whole-gram mix exists the status is
-"rounding_failed". The batch must be a whole number of grams.
+result is flagged `tightened_for_rounding`. If that also fails the status is
+"rounding_failed" (the method does not search every whole-gram mix). The batch must be a
+whole number of grams.
 
 Binding constraints and margins (7C): a limit is binding when the solver's own answer sits on
 it (within a small tolerance), meaning it is what stops the cost falling further. Margins are
@@ -53,6 +54,7 @@ MAX_ABS = Decimal("1e12")
 # A solution is accepted if every constraint holds within this (relative to max(1, |limit|)).
 VERIFY_TOLERANCE = Decimal("1e-6")
 _SNAP = 1e-9
+_BATCH_SLACK = Decimal("1e-6")
 _QUANT = Decimal("1e-9")
 _HUNDRED = Decimal(100)
 # Quantities are recorded to the gram.
@@ -342,7 +344,9 @@ def _verify(
     """Exact re-check of every constraint. Returns nutrient values and the first problem."""
     values: dict[str, Decimal] = {}
     problem: str | None = None
-    if abs(sum(quantities) - batch) > tolerance:
+    # On very large batches the solver's floating-point error in kg grows with the batch, so the
+    # allowance does too. The whole-gram check passes a tolerance of zero and stays exact.
+    if abs(sum(quantities) - batch) > tolerance * max(Decimal(1), batch * _BATCH_SLACK):
         problem = "quantities do not add up to the batch"
     for item, qty in zip(items, quantities, strict=True):
         if qty < item.lower_kg - tolerance or qty > item.upper_kg + tolerance:
@@ -483,7 +487,7 @@ def optimise_least_cost(
     Invalid input raises `CalculationError`. Everything else is a status on the result:
     "optimal", "infeasible" (no mix meets all limits), "unbounded" (cannot normally happen,
     reported rather than hidden), "missing_data" (a price or value is absent),
-    "rounding_failed" (a mix exists but not one that is valid in whole grams) or
+    "rounding_failed" (a mix exists but rounding it to whole grams breaks a limit) or
     "solver_error" (the solver failed, or its answer did not pass the exact re-check).
     """
     batch, items, clean = _validate(batch_kg, ingredients, targets)
@@ -568,6 +572,7 @@ def optimise_least_cost(
 def _rounding_failed(batch: Decimal, problem: str | None) -> OptimisationResult:
     return OptimisationResult(
         "rounding_failed",
-        f"No valid formulation in whole grams could be written: {problem}.",
+        f"A mix was found, but it could not be rounded to whole grams within every limit: "
+        f"{problem}. This can happen with very small batches; try a larger batch.",
         batch,
     )
