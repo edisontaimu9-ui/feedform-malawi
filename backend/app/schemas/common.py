@@ -21,7 +21,9 @@ class Page(BaseModel, Generic[T]):
 
 
 class PageParams(BaseModel):
-    page: int = Field(default=1, ge=1)
+    # The upper bound keeps the offset far inside PostgreSQL's bigint range, so an absurd page
+    # number is a 422 and never a database error.
+    page: int = Field(default=1, ge=1, le=1_000_000)
     page_size: int = Field(default=50, ge=1, le=200)
 
     @property

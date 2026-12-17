@@ -148,3 +148,94 @@ def test_concurrent_name_clash_is_a_conflict(
 
     monkeypatch.setattr(session, "flush", clash)
     assert client.post(URL, json=body).status_code == 409
+
+
+# Phase 5E hardening.
+
+
+@pytest.mark.parametrize("path", ["formulations", "ingredients", "suppliers", "data-sources"])
+@pytest.mark.parametrize(
+    "page", ["1000001", "3000000000", "9223372036854775807", "99999999999999999999"]
+)
+def test_absurd_page_number_is_a_validation_error(client: TestClient, path: str, page: str) -> None:
+    r = client.get(f"{API}/{path}?page={page}")
+    assert r.status_code == 422, r.text
+    assert r.json()["error"]["details"][0]["field"] == "query.page"
+
+
+def test_last_allowed_page_is_an_empty_page(client: TestClient) -> None:
+    r = client.get(f"{URL}?page=1000000&page_size=200")
+    assert r.status_code == 200
+    assert (r.json()["items"], r.json()["total"]) == ([], 0)
+
+
+def test_blank_description_is_stored_as_none(client: TestClient, body: dict[str, Any]) -> None:
+    body["description"] = "   "
+    saved = client.post(URL, json=body)
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["description"] is None
+    body["description"] = " Notes "
+    assert client.put(f"{URL}/{saved.json()['id']}", json=body).json()["description"] == "Notes"
+
+
+def test_name_is_tidied_and_unique_regardless_of_spacing(
+    client: TestClient, body: dict[str, Any]
+) -> None:
+    body["name"] = "Broiler\n\t  starter  test"
+    assert client.post(URL, json=body).json()["name"] == "Broiler starter test"
+    body["name"] = "BROILER STARTER TEST"
+    assert client.post(URL, json=body).status_code == 409
+
+
+def test_largest_batch_saves_without_a_database_error(
+    client: TestClient, body: dict[str, Any]
+) -> None:
+    body["batch_kg"] = "99999999999.999"
+    body["ingredients"] = [{**body["ingredients"][0], "quantity_kg": "99999999999.999"}]
+    r = client.post(URL, json=body)
+    assert r.status_code == 201, r.text
+    assert (r.json()["batch_size_kg"], r.json()["total_cost"]) == (
+        99999999999.999,
+        "49999999999999.50",
+    )
+    assert client.get(f"{URL}/{r.json()['id']}").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"ingredients": "dup"}, "ingredients[1].ingredient_id"),
+        ({"ingredients": "unknown"}, "ingredients[0].ingredient_id"),
+        ({"ingredients": "bad_supplier"}, "ingredients[0].supplier_id"),
+        ({"targets": {"zzz": {"minimum": 1}}}, "targets.zzz"),
+        ({"targets": {"cp": {"minimum": 30, "maximum": 20}}}, "targets.cp"),
+        ({"targets": {"cp": {}}}, "targets.cp"),
+        ({"targets": {"cp": {"minimum": "100.0001"}}}, "targets.cp"),
+        ({"batch_kg": 0}, "batch_kg"),
+        ({"currency_code": "USD"}, "currency_code"),
+        ({"species_code": "nope"}, "species_code"),
+    ],
+)
+def test_bad_save_is_rejected_and_stores_nothing(
+    client: TestClient, body: dict[str, Any], change: dict[str, Any], field: str
+) -> None:
+    first = body["ingredients"][0]
+    special = {
+        "dup": [first, first],
+        "unknown": [{"ingredient_id": 999_999, "quantity_kg": 100}],
+        "bad_supplier": [{**first, "supplier_id": 999_999}, body["ingredients"][1]],
+    }
+    if "ingredients" in change:
+        change = {"ingredients": special[change["ingredients"]]}
+    r = client.post(URL, json={**body, **change})
+    assert r.status_code == 422, r.text
+    assert field in {d["field"] for d in r.json()["error"]["details"]}
+    assert client.get(URL).json()["total"] == 0
+
+
+@pytest.mark.parametrize("raw", ["null", "[]", "{oops", ""])
+def test_malformed_bodies_are_validation_errors(client: TestClient, raw: str) -> None:
+    for url in (URL, f"{API}/calculations/evaluate"):
+        r = client.post(url, content=raw, headers={"content-type": "application/json"})
+        assert r.status_code == 422, r.text
+        assert r.json()["error"]["code"] == "VALIDATION_ERROR"

@@ -48,3 +48,6 @@ As a check that the tests can fail, the price rule and the missing-value rule we
 
 ## Formulation evaluation API (Phase 5B)
 `backend/tests/integration/test_evaluate_api.py` covers met, deficient, excess, missing-data, batch-mismatch and no-target results, plus invalid targets and malformed bodies, using invented test data. Backend total: 280 tests, 100% line coverage of `app/`.
+
+## Formulation hardening (Phase 5E)
+Added to `backend/tests/integration/test_formulations_api.py`: absurd `page` values on all four paged endpoints (422, never 500), the last allowed page, blank descriptions, name tidying and case-insensitive uniqueness, the largest batch saving cleanly (cost 49 999 999 999 999.50), ten kinds of rejected save that store nothing, and malformed JSON bodies on `evaluate` and `/formulations`. Each fix was reverted once to confirm its tests fail without it. Totals: 325 backend tests with 100% line coverage of `app/`, 37 frontend tests (unchanged).

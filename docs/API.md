@@ -7,7 +7,7 @@ Status: Phase 1, Phase 2 and Phase 3B endpoints implemented; later phases are de
 - **Resources**: plural nouns, kebab-case paths, snake_case JSON fields.
 - **Methods**: GET read, POST create/action, PUT full replace, PATCH partial, DELETE remove/deactivate.
 - **Status codes**: 200, 201 (+`Location`), 204, 400, 404, 409, 422, 500.
-- **Pagination**: `?page=1&page_size=50` (max 200); response `{ "items": [...], "page": 1, "page_size": 50, "total": 123 }`.
+- **Pagination**: `?page=1&page_size=50` (`page` up to 1 000 000, `page_size` up to 200; larger values are a 422); response `{ "items": [...], "page": 1, "page_size": 50, "total": 123 }`.
 - **Filtering/sorting**: `?q=` text search, resource-specific filters, `?sort=name,-price`.
 - **Numbers**: nutrient values and quantities as JSON numbers; money as decimal **strings** (`"1250.0000"`) with `currency`.
 - **Errors**: single envelope (see ARCHITECTURE.md §6). Includes `request_id`.
@@ -56,7 +56,7 @@ Money is returned as fixed 4-decimal strings (`"1250.5000"`); input may be a str
 | POST | `/calculations/analyse` | **IMPLEMENTED (3B).** Composition, cost, contributions and `missing_data` for stored ingredients. Details below. |
 | POST | `/calculations/evaluate` | **IMPLEMENTED (5B).** Body: as `analyse`, plus `batch_kg` and optional `targets` (`{"cp": {"minimum": x, "maximum": y}}`, either limit alone is allowed). Returns the `analyse` response plus `evaluation`: `status` (`batch_mismatch`, `not_assessed`, `fails`, `incomplete_data`, `meets`, in that order of precedence), `batch` (difference = total − batch) and `checks[]` per target (`status`, `value`, limits, `gap`). No requirement is built in. Read-only. |
 | POST | `/calculations/pearson-square` | **IMPLEMENTED (4B).** Body: `a` and `b` (each `ingredient_id`, or `value` with optional `name`), `target`, `batch_kg`; optional `nutrient_code` (default `cp`), `species_code` (default `poultry`). Returns parts, %, kg, data source and verification per side, and a notice. Read-only. |
-| POST | `/formulations` | **IMPLEMENTED (5D).** Save a manual formulation. Body: as `evaluate`, plus `name` (unique, ignoring case) and optional `description`. Recalculated on the server; 422 if quantities do not add up to the batch; 409 if the name is taken |
+| POST | `/formulations` | **IMPLEMENTED (5D).** Save a manual formulation. Body: as `evaluate`, plus `name` (unique, ignoring case and extra spaces) and optional `description` (blank is stored as none). Recalculated on the server; 422 if quantities do not add up to the batch; 409 if the name is taken |
 | GET | `/formulations`, `/formulations/{id}` | **IMPLEMENTED (5D).** List (newest first, paged) / retrieve the stored snapshot |
 | PUT / DELETE | `/formulations/{id}` | **IMPLEMENTED (5D).** Replace (recalculates) / delete permanently |
 | POST | `/formulations/{id}/evaluate` | Evaluate against a specification |

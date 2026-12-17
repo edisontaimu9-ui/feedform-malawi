@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.calculation import EvaluateRequest
 from app.schemas.common import Money, Quantity
@@ -17,6 +17,12 @@ class FormulationSave(EvaluateRequest):
 
     name: Annotated[Text, Field(min_length=1, max_length=150)]
     description: Annotated[Text, Field(max_length=2000)] | None = None
+
+    @field_validator("description")
+    @classmethod
+    def _blank_is_none(cls, value: str | None) -> str | None:
+        """A description of only spaces is no description."""
+        return value or None
 
 
 class FormulationSummary(BaseModel):
