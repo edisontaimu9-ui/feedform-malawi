@@ -142,7 +142,7 @@ Stages: **5A** pure engine (done) · **5B** API (done) · **5C** workspace scree
 - Not done on purpose: no Ross 308 values were entered, because they must come from the reviewed document and not from memory.
 - Recommended next: Phase 7, least-cost optimisation. It needs at least one approved specification and ingredient values on the matching basis before it can produce a meaningful result.
 
-## Phase 7 — Least-cost optimisation: COMPLETE (pending review)
+## Phase 7 — Least-cost optimisation: COMPLETE (approved 2026-12-17)
 Stages: **7A** pure LP engine (done) · **7B** gram rounding, strict check, cost per kg / 50 kg / 100 kg (done) · **7C** binding constraints and margins (done) · **7D** infeasibility diagnosis (done) · **7E** API and saved runs (done) · **7F** optimiser screen (done) · **7G** hardening and phase report (done).
 
 **7A delivered:** `app/domain/optimisation`: `optimise_least_cost(batch_kg, ingredients, targets)` using `scipy.optimize.linprog` (HiGHS). Minimises cost subject to the batch total, nutrient minimum/maximum limits, per-ingredient inclusion limits (% of batch) and available quantity. Rules: a missing price or nutrient value is never treated as zero (an ingredient that could be used and lacks one gives status `missing_data` and nothing is solved); ingredients are sorted by key so input order does not change the answer; the solver works on fractions of the batch so batch size does not affect it; its answer is re-checked with exact Decimal arithmetic and is never returned as `optimal` if a constraint fails (`solver_error`). Statuses: `optimal`, `infeasible`, `unbounded`, `missing_data`, `solver_error`. Invalid input raises `CalculationError`. Adds `numpy` and `scipy` to `requirements.txt` and a mypy override for untyped `scipy`. No API, database or UI changes.
@@ -174,6 +174,13 @@ Stages: **7A** pure LP engine (done) · **7B** gram rounding, strict check, cost
 - Main files: `backend/app/domain/optimisation/`, `services/optimisation_service.py`, `api/v1/optimisations.py`, `schemas/optimisation.py`, `db/models/optimisation.py`, `frontend/src/features/optimiser/` and their tests.
 - Tests: 529 backend (100% line coverage of `app/`, PostgreSQL 16) and 73 frontend pass; ruff, format, mypy strict, typecheck and build are clean.
 - Known limitations: no ratio constraints (Ca:avP); `target` values are not used; no shadow prices; one conflict set is reported, not all; `rounding_failed` is not diagnosed and can occur on very small batches although a valid mix exists; the screen does not expose supplier, currency, price date or transport options; a reopened run does not refill the form; runs cannot be deleted or compared; no sign-in (Phase 10).
-- Not verified: Docker; CI results on GitHub were not checked; no results from real ingredient data or a reviewed breed specification.
+- Not verified: Docker (CI on GitHub passed after 7G, as reported by the owner); no results from real ingredient data or a reviewed breed specification.
 - Before real use: enter sourced ingredient values and an approved specification, then check one optimised mix by hand or with a poultry nutritionist.
 - Recommended next: Phase 8, formulation comparison and price management.
+
+## Phase 8 — Price management and comparison: IN PROGRESS
+Stages: **8A** price history (done) · **8B** supplier comparison · **8C** formulation comparison (API) · **8D** comparison screen · **8E** sensitivity analysis (API) · **8F** sensitivity screen · **8G** hardening and phase report.
+
+**8A delivered:** the price panel on an ingredient labels each price Current, Upcoming or Past by date (before, a future price showed as Current and today's as Past), shows the change from the same supplier's previous price, shows quantity available, and lets a mistake be fixed in place (the API already allowed it; the screen did not). Deleting a supplier's newest price now reopens the one it had closed, so the supplier is not left without a current price. No database or dependency changes.
+- Tests: 530 backend (100% line coverage of `app/`), 76 frontend; checked in headless Chromium at 360 px.
+- Limitations: once an upcoming price exists, a new price must start after it (delete the upcoming one first); deleting a past price leaves a gap in the history; the percentage change compares the price only, not transport.

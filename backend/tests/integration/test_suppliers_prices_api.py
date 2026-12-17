@@ -135,3 +135,24 @@ def test_availability_and_quantities(client: TestClient) -> None:
         _price(client, ing["id"], make_supplier(client, "T3")["id"], min_order_kg=-1).status_code
         == 422
     )
+
+
+def test_deleting_the_newest_price_reopens_the_one_it_closed(client: TestClient) -> None:
+    ing, sup = make_ingredient(client), make_supplier(client)
+    other = make_supplier(client, "Other supplier")
+    first = _price(client, ing["id"], sup["id"], effective_from="2026-01-01").json()
+    second = _price(client, ing["id"], sup["id"], effective_from="2026-03-01").json()
+    third = _price(client, ing["id"], sup["id"], effective_from="2026-05-01").json()
+    _price(client, ing["id"], other["id"], effective_from="2026-01-01")
+    url = f"{API}/ingredients/{ing['id']}/prices?history=true"
+
+    def ends() -> dict[int, str | None]:
+        return {p["id"]: p["effective_to"] for p in client.get(url).json()}
+
+    # Deleting a closed price changes no other row.
+    assert client.delete(f"{API}/prices/{first['id']}").status_code == 204
+    assert ends()[second["id"]] == "2026-04-30"
+    assert client.delete(f"{API}/prices/{third['id']}").status_code == 204
+    after = ends()
+    assert after[second["id"]] is None
+    assert len(after) == 2

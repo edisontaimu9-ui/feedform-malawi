@@ -114,5 +114,20 @@ def update_price(session: Session, price_id: int, data: PriceUpdate) -> Supplier
 
 
 def delete_price(session: Session, price_id: int) -> None:
-    session.delete(get_price(session, price_id))
-    session.flush()
+    """Delete a price. Deleting the open price reopens the one it had closed, so that removing a
+    mistaken entry does not leave the supplier without a current price."""
+    row = get_price(session, price_id)
+    previous = None
+    if row.effective_to is None:
+        previous = session.scalar(
+            select(SupplierIngredientPrice).where(
+                SupplierIngredientPrice.supplier_id == row.supplier_id,
+                SupplierIngredientPrice.ingredient_id == row.ingredient_id,
+                SupplierIngredientPrice.effective_to == row.effective_from - timedelta(days=1),
+            )
+        )
+    session.delete(row)
+    session.flush()  # the deleted row must be gone before another can be open
+    if previous is not None:
+        previous.effective_to = None
+        session.flush()

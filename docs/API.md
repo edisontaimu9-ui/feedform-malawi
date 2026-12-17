@@ -120,6 +120,8 @@ Using a specification: `POST /calculations/evaluate` and `POST /formulations` ac
 - Save returns 409 if the run is already saved, or if prices, nutrient values or limits have changed since it ran.
 
 ### Phase 8 — prices, suppliers, comparison
+As built (8A): `DELETE /prices/{id}` on a supplier's open price reopens the price it had closed.
+
 | Method | Path | Purpose |
 |---|---|---|
 | GET/POST/PATCH | `/suppliers` | Supplier CRUD |

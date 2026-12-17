@@ -67,3 +67,6 @@ Frontend: `tests/optimiser.test.tsx` (14 tests) covers: the page is no longer a 
 - Speed on a developer container, 100 ingredients and 60 limited nutrients, random data: feasible about 0.03 s, infeasible with diagnosis about 1.6 s. Not a load test.
 - Browser: headless Chromium at 360 px against the real backend and PostgreSQL, optimal and infeasible runs, light theme, plus a dark-theme view of the infeasible result: no horizontal overflow, no page errors.
 - Totals: 529 backend tests with 100% line coverage of `app/`, 73 frontend tests.
+
+## Price history (Phase 8A)
+`frontend/tests/prices.test.tsx` (3): periods by date, past prices and changes, fixing a mistake. One backend test covers reopening a price on delete. Totals: 530 backend, 76 frontend.
