@@ -179,7 +179,7 @@ Stages: **7A** pure LP engine (done) · **7B** gram rounding, strict check, cost
 - Recommended next: Phase 8, formulation comparison and price management.
 
 ## Phase 8 — Price management and comparison: IN PROGRESS
-Stages: **8A** price history (done) · **8B** supplier comparison (done) · **8C** formulation comparison (API) · **8D** comparison screen · **8E** sensitivity analysis (API) · **8F** sensitivity screen · **8G** hardening and phase report.
+Stages: **8A** price history (done) · **8B** supplier comparison (done) · **8C** formulation comparison (API, done) · **8D** comparison screen · **8E** sensitivity analysis (API) · **8F** sensitivity screen · **8G** hardening and phase report.
 
 **8A delivered:** the price panel on an ingredient labels each price Current, Upcoming or Past by date (before, a future price showed as Current and today's as Past), shows the change from the same supplier's previous price, shows quantity available, and lets a mistake be fixed in place (the API already allowed it; the screen did not). Deleting a supplier's newest price now reopens the one it had closed, so the supplier is not left without a current price. No database or dependency changes.
 - Tests: 530 backend (100% line coverage of `app/`), 76 frontend; checked in headless Chromium at 360 px.
@@ -188,3 +188,7 @@ Stages: **8A** price history (done) · **8B** supplier comparison (done) · **8C
 **8B delivered:** `GET /ingredients/{id}/price-comparison` and a "Compare suppliers" section under the supplier prices on the ingredient page. Prices in effect on the date, in one currency, are ranked on price (plus transport if chosen). Inactive suppliers, unavailable prices and, when a quantity is entered, prices whose minimum order or available quantity rule it out are listed with the reason and not ranked. Shows difference from the cheapest (per kg and %), transport share, total for a quantity, supplier phone, and whether transport changes the cheapest supplier. Rules in FORMULATION_METHODOLOGY.md section 4b. No database or dependency changes.
 - Tests: 546 backend (100% line coverage of `app/`), 79 frontend.
 - Limitations: one ingredient at a time (comparing a whole formulation's cost across suppliers is 8C); a price with no recorded available quantity is not ruled out when a quantity is entered (shown as a note); the screen shows amounts to 2 decimals; not checked in a real browser.
+
+**8C delivered:** `POST /comparisons` compares 2 to 6 saved formulations (an optimised run is compared once it has been saved as one). Ranked on cost per kg among formulations that meet their constraints and have a complete cost; the others are listed with the reason and never ranked. Shows cost per kg, 50 kg and 100 kg, difference from the cheapest, ingredient inclusion and nutrient values side by side, and notes where specifications, stages, price dates, transport basis, currencies or batch sizes differ. Rules in FORMULATION_METHODOLOGY.md section 4c. No database or dependency changes; no screen yet (8D).
+- Tests: 561 backend (100% line coverage of `app/`), 79 frontend.
+- Limitations: compares saved figures only, so it does not re-price a formulation or try other prices, specifications or batch sizes (that is sensitivity analysis, 8E); unsaved optimisation runs cannot be compared; at most 6 formulations; no currency conversion.

@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     calculations,
+    comparisons,
     data_sources,
     formulations,
     ingredients,
@@ -26,3 +27,4 @@ api_router.include_router(calculations.router)
 api_router.include_router(formulations.router)
 api_router.include_router(specifications.router)
 api_router.include_router(optimisations.router)
+api_router.include_router(comparisons.router)

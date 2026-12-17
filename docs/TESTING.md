@@ -68,6 +68,9 @@ Frontend: `tests/optimiser.test.tsx` (14 tests) covers: the page is no longer a 
 - Browser: headless Chromium at 360 px against the real backend and PostgreSQL, optimal and infeasible runs, light theme, plus a dark-theme view of the infeasible result: no horizontal overflow, no page errors.
 - Totals: 529 backend tests with 100% line coverage of `app/`, 73 frontend tests.
 
+## Formulation comparison (Phase 8C)
+`tests/unit/test_formulation_comparison.py` (ranking, per-kg differences and bag costs, ties, input-order independence, each non-meeting status never ranked, unknown cost, mixed currencies, warning notes) and `tests/integration/test_comparisons_api.py` (6: ranking across batch sizes with the ingredient and nutrient tables, a cheaper failing formulation never cheapest, missing price, mixed currencies, transport basis note, validation and 404). Totals: 561 backend (100% line coverage of `app/`), 79 frontend. ruff, format and mypy strict clean on PostgreSQL 16. No screen yet (8D).
+
 ## Supplier comparison (Phase 8B)
 `tests/unit/test_price_comparison.py` (hand-calculated ranks, differences, transport share, ties, input-order independence, ruled-out rows, quantity limits, rounding) and five API tests in `test_suppliers_prices_api.py` (ranking and transport effect, quantity totals and limits, other currency and date, inactive supplier and validation, transport default from settings). `frontend/tests/supplier-comparison.test.tsx` (3): ranking and reasons shown, transport and quantity sent to the server, invalid quantity not sent. Totals: 546 backend (100% line coverage of `app/`), 79 frontend. ruff, format, mypy strict, typecheck and build clean. Checked on PostgreSQL 16. Not checked in a real browser.
 

@@ -122,6 +122,8 @@ Using a specification: `POST /calculations/evaluate` and `POST /formulations` ac
 ### Phase 8 — prices, suppliers, comparison
 As built (8A): `DELETE /prices/{id}` on a supplier's open price reopens the price it had closed.
 
+As built (8C): `POST /comparisons` with `{"formulation_ids": [..]}` (2 to 6 distinct ids; otherwise 422; an unknown id is 404). Read-only, returns 200, records nothing, and uses the figures saved with each formulation. Response: `formulations[]` (ranked cheapest first, then those not ranked; each with `method`, `adequacy_status`, `specification_name`, `feeding_stage`, `batch_size_kg`, `currency`, `price_date`, `transport_included`, `total_cost`, `cost_per_kg`, `cost_per_50kg`, `cost_per_100kg`, `rank`, `difference_per_kg`, `difference_pct`, `issues[]` with `code` and `message`), `cheapest_formulation_id`, `ingredients[]` and `nutrients[]` (one row per ingredient or nutrient used by any of them, `entries[]` in the order of `formulations`, null where a formulation does not use it), `notes[]` and `notice`. Issue codes: `not_meeting_constraints`, `incomplete_data`, `not_assessed`, `no_cost`, `mixed_currencies`.
+
 As built (8B): `GET /ingredients/{id}/price-comparison` (read-only). Query: `currency_code` (default currency), `include_transport` (default: the `include_transport_in_price` setting), `price_date` (today), `quantity_kg` (optional, above 0, up to 3 decimals). Response: `rows[]` ranked cheapest first, then rows ruled out; each row has `supplier`, `price_per_kg`, `transport_cost_per_kg`, `comparison_price_per_kg` (the price ranked on), `delivered_price_per_kg`, `transport_share_pct`, `availability_status`, `min_order_kg`, `available_quantity_kg`, `rank` (null when ruled out), `difference_per_kg` and `difference_pct` against the cheapest ranked row, `total_cost` (only with `quantity_kg`) and `issues[]` (`code`, `message`, `blocking`). Also `cheapest_supplier_id`, the cheapest with and without transport, `transport_changes_cheapest`, `other_currency_prices` (left out, never converted) and `notes[]`. Money is a decimal string. An unknown currency or a quantity of 0 or less is 422; an unknown ingredient is 404.
 
 | Method | Path | Purpose |
@@ -129,7 +131,7 @@ As built (8B): `GET /ingredients/{id}/price-comparison` (read-only). Query: `cur
 | GET/POST/PATCH | `/suppliers` | Supplier CRUD |
 | GET/POST | `/suppliers/{id}/prices`, `/ingredients/{id}/prices` | Price records / history |
 | GET | `/ingredients/{id}/price-comparison` | Cross-supplier comparison |
-| POST | `/comparisons` | Compare saved formulations/runs (only valid ones) |
+| POST | `/comparisons` | Compare 2 to 6 saved formulations (an optimised run is compared once saved as a formulation) |
 | POST | `/sensitivity-analyses` | Price shock, ingredient removal, transport cost scenarios |
 
 ### Phase 9 — reports and exports

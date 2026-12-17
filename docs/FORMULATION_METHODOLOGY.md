@@ -63,5 +63,15 @@ For one ingredient, the prices in effect on the price date in one currency (neve
 5. The cheapest supplier is also worked out with and without transport, and the result says when transport changes it.
 This is a price comparison for buying one ingredient. It says nothing about nutrition and is not a recommendation to buy.
 
+## 4c. Formulation comparison (Phase 8C)
+Saved formulations are compared on the figures saved with them (a later price change does not alter them).
+1. Only a formulation whose adequacy is `meets` and whose cost is complete is ranked. A formulation that fails, has incomplete nutrient data, was not checked against any constraints, or has an ingredient with no price is listed with the reason and never ranked, so it cannot appear as the cheapest.
+2. Cost is compared per kg, so batch sizes may differ. Costs per 50 kg and 100 kg are cost per kg x 50 or 100, rounded to 0.01 once.
+3. Currencies are never converted: if the rankable formulations use more than one, none is ranked.
+4. Equal cost per kg shares a rank. The difference from the cheapest is per kg and as a percentage (1 decimal, half up).
+5. Notes are added when the formulations use different specifications, feeding stages, price dates, transport basis or batch sizes, because each weakens a cost comparison. In particular a cheaper formulation held to a lower specification is not a better one.
+6. Ingredient inclusion and nutrient values are shown side by side as saved. Nothing is recalculated.
+"Meets" covers only the constraints the formulation was checked against; it is not a statement that a feed is complete or safe.
+
 ## 5. Safety statement
 Feasible ≠ safe. Outputs always carry: professional review required before commercial feeding; flags for data quality (non-laboratory values), aflatoxin-susceptible ingredients, anti-nutritional factor limits, and premix rates as per manufacturer. Ca and available P are evaluated together; amino acid bases are never mixed.
