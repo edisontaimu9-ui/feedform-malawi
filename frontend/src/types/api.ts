@@ -283,3 +283,23 @@ export interface EvaluateResult {
     checks: NutrientCheck[];
   };
 }
+
+export interface FormulationSave extends EvaluateRequest {
+  name: string;
+}
+
+export interface FormulationSummary {
+  id: number;
+  name: string;
+  batch_size_kg: number;
+  adequacy_status: Exclude<EvaluationStatus, "batch_mismatch">;
+  currency: string;
+  total_cost: string | null;
+  cost_per_kg: string | null;
+  updated_at: string;
+}
+
+export interface FormulationDetail extends FormulationSummary {
+  ingredients: { ingredient_id: number; name: string; quantity_kg: number }[];
+  nutrients: { nutrient_code: string; minimum: number | null; maximum: number | null }[];
+}

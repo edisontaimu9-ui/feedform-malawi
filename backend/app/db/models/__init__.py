@@ -1,3 +1,8 @@
+from app.db.models.formulation import (
+    Formulation,
+    FormulationIngredient,
+    FormulationNutrientResult,
+)
 from app.db.models.ingredient import Ingredient, IngredientNutrientValue
 from app.db.models.provenance import DataSource
 from app.db.models.reference import (
@@ -16,6 +21,9 @@ __all__ = [
     "Currency",
     "DataSource",
     "FeedingStage",
+    "Formulation",
+    "FormulationIngredient",
+    "FormulationNutrientResult",
     "Ingredient",
     "IngredientCategory",
     "IngredientNutrientValue",

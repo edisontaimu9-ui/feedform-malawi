@@ -9,6 +9,9 @@ import type {
   ImportResult,
   EvaluateRequest,
   EvaluateResult,
+  FormulationDetail,
+  FormulationSave,
+  FormulationSummary,
   Nutrient,
   PearsonRequest,
   PearsonResult,
@@ -18,7 +21,7 @@ import type {
   Supplier,
   SupplierInput,
 } from "../types/api";
-import { api, qs, requestText } from "./client";
+import { api, qs, request, requestText } from "./client";
 
 export const referenceApi = {
   nutrients: () => api.get<Nutrient[]>("/nutrients"),
@@ -87,6 +90,15 @@ export const sourceApi = {
   update: (id: number, data: Partial<DataSourceInput>) =>
     api.patch<DataSource>(`/data-sources/${id}`, data),
   remove: (id: number) => api.delete(`/data-sources/${id}`),
+};
+
+export const formulationApi = {
+  list: () => api.get<Page<FormulationSummary>>("/formulations?page_size=200"),
+  get: (id: number) => api.get<FormulationDetail>(`/formulations/${id}`),
+  create: (data: FormulationSave) => api.post<FormulationDetail>("/formulations", data),
+  replace: (id: number, data: FormulationSave) =>
+    request<FormulationDetail>(`/formulations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  remove: (id: number) => api.delete(`/formulations/${id}`),
 };
 
 export const calculationApi = {

@@ -56,9 +56,9 @@ Money is returned as fixed 4-decimal strings (`"1250.5000"`); input may be a str
 | POST | `/calculations/analyse` | **IMPLEMENTED (3B).** Composition, cost, contributions and `missing_data` for stored ingredients. Details below. |
 | POST | `/calculations/evaluate` | **IMPLEMENTED (5B).** Body: as `analyse`, plus `batch_kg` and optional `targets` (`{"cp": {"minimum": x, "maximum": y}}`, either limit alone is allowed). Returns the `analyse` response plus `evaluation`: `status` (`batch_mismatch`, `not_assessed`, `fails`, `incomplete_data`, `meets`, in that order of precedence), `batch` (difference = total − batch) and `checks[]` per target (`status`, `value`, limits, `gap`). No requirement is built in. Read-only. |
 | POST | `/calculations/pearson-square` | **IMPLEMENTED (4B).** Body: `a` and `b` (each `ingredient_id`, or `value` with optional `name`), `target`, `batch_kg`; optional `nutrient_code` (default `cp`), `species_code` (default `poultry`). Returns parts, %, kg, data source and verification per side, and a notice. Read-only. |
-| POST | `/formulations` | Save manual/pearson formulation |
-| GET | `/formulations`, `/formulations/{id}` | List / retrieve |
-| PATCH/DELETE | `/formulations/{id}` | Edit / archive |
+| POST | `/formulations` | **IMPLEMENTED (5D).** Save a manual formulation. Body: as `evaluate`, plus `name` (unique, ignoring case) and optional `description`. Recalculated on the server; 422 if quantities do not add up to the batch; 409 if the name is taken |
+| GET | `/formulations`, `/formulations/{id}` | **IMPLEMENTED (5D).** List (newest first, paged) / retrieve the stored snapshot |
+| PUT / DELETE | `/formulations/{id}` | **IMPLEMENTED (5D).** Replace (recalculates) / delete permanently |
 | POST | `/formulations/{id}/evaluate` | Evaluate against a specification |
 
 #### `POST /calculations/analyse` (Phase 3B, implemented)

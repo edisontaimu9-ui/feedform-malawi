@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { calculationApi, ingredientApi, referenceApi } from "../../api/endpoints";
+import { calculationApi, formulationApi, ingredientApi, referenceApi } from "../../api/endpoints";
 import { SelectField, TextField } from "../../components/Field";
 import { FormError } from "../../components/FormError";
 import { useApi } from "../../hooks/useApi";
 import type { EvaluateRequest, EvaluateResult } from "../../types/api";
 import { unitLabel } from "../../utils/format";
 import { FormulationResult } from "./FormulationResult";
+import { SavedList } from "./SavedList";
 
 interface Line {
   key: number;
@@ -50,6 +51,14 @@ export function FormulationPage() {
   const ingredients = useApi(() => ingredientApi.list({ status: "active", sort: "name", page_size: 200 }));
   const nutrients = useApi(referenceApi.nutrients);
 
+  // The saved record being edited, and the names it was saved with (some may be inactive now).
+  const [opened, setOpened] = useState<{ id: number; names: Record<string, string> } | null>(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<ApiError | null>(null);
+  const [savedAs, setSavedAs] = useState<{ for: string; name: string } | null>(null);
+  const saved = useApi(formulationApi.list);
+
   const request = toRequest(lines, batch, targets);
   const wanted = request ? JSON.stringify(request) : "";
 
@@ -74,6 +83,68 @@ export function FormulationPage() {
   // An answer is only shown while it still matches what is on screen.
   const current = answer && answer.for === wanted ? answer : null;
 
+  const toApiError = (err: unknown) =>
+    err instanceof ApiError ? err : new ApiError(0, "UNKNOWN_ERROR", "Unexpected error");
+
+  async function save(id: number | null) {
+    if (!request) return;
+    setBusy(true);
+    setSaveError(null);
+    setSavedAs(null);
+    try {
+      const data = { ...request, name: name.trim() };
+      const record = id === null ? await formulationApi.create(data) : await formulationApi.replace(id, data);
+      setOpened((o) => ({ id: record.id, names: o?.names ?? {} }));
+      setSavedAs({ for: `${record.name}\n${wanted}`, name: record.name });
+      saved.reload();
+    } catch (err) {
+      setSaveError(toApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function open(id: number) {
+    setSaveError(null);
+    setSavedAs(null);
+    try {
+      const record = await formulationApi.get(id);
+      setOpened({ id, names: Object.fromEntries(record.ingredients.map((i) => [String(i.ingredient_id), i.name])) });
+      setName(record.name);
+      setBatch(String(record.batch_size_kg));
+      setLines(record.ingredients.map((i) => ({ key: nextKey.current++, id: String(i.ingredient_id), quantity: String(i.quantity_kg) })));
+      setTargets(
+        record.nutrients
+          .filter((n) => n.minimum !== null || n.maximum !== null)
+          .map((n) => ({ key: nextKey.current++, code: n.nutrient_code, minimum: String(n.minimum ?? ""), maximum: String(n.maximum ?? "") })),
+      );
+    } catch (err) {
+      setSaveError(toApiError(err));
+    }
+  }
+
+  async function remove(id: number) {
+    setSaveError(null);
+    try {
+      await formulationApi.remove(id);
+      if (opened?.id === id) setOpened(null);
+      setSavedAs(null);
+      saved.reload();
+    } catch (err) {
+      setSaveError(toApiError(err));
+    }
+  }
+
+  const listed = ingredients.data?.items ?? [];
+  const choices = [
+    ...listed.map((x) => ({ value: String(x.id), label: x.name })),
+    ...Object.entries(opened?.names ?? {})
+      .filter(([id]) => !listed.some((x) => String(x.id) === id))
+      .map(([value, label]) => ({ value, label })),
+  ];
+  const canSave = Boolean(request && name.trim() && current?.result?.evaluation.batch.balanced && !busy);
+  const justSaved = savedAs !== null && savedAs.for === `${name.trim()}\n${wanted}`;
+
   const setLine = (key: number, change: Partial<Line>) =>
     setLines((all) => all.map((l) => (l.key === key ? { ...l, ...change } : l)));
   const setTarget = (key: number, change: Partial<TargetRow>) =>
@@ -82,8 +153,9 @@ export function FormulationPage() {
   return (
     <>
       <h1>Formulation</h1>
-      <p className="muted">Mix ingredients by hand. The analysis updates as you type. Nothing is saved yet.</p>
+      <p className="muted">Mix ingredients by hand. The analysis updates as you type.</p>
       <FormError error={ingredients.error ?? nutrients.error} />
+      <SavedList items={saved.data?.items ?? []} total={saved.data?.total ?? 0} error={saved.error} onOpen={open} onDelete={remove} />
 
       <section className="card form">
         <TextField label="Batch size (kg)" inputMode="decimal" value={batch} onChange={setBatch} />
@@ -99,9 +171,7 @@ export function FormulationPage() {
               value={line.id}
               onChange={(id) => setLine(line.key, { id })}
               // Each ingredient can be used once.
-              options={(ingredients.data?.items ?? [])
-                .filter((x) => !lines.some((o) => o.key !== line.key && o.id === String(x.id)))
-                .map((x) => ({ value: String(x.id), label: x.name }))}
+              options={choices.filter((x) => !lines.some((o) => o.key !== line.key && o.id === x.value))}
             />
             <TextField
               label={`Quantity ${i + 1} (kg)`}
@@ -143,6 +213,27 @@ export function FormulationPage() {
         <button type="button" className="btn" onClick={() => setTargets((all) => [...all, { key: nextKey.current++, code: "", minimum: "", maximum: "" }])}>
           Add target
         </button>
+      </section>
+
+      <section className="card form" aria-label="Save">
+        <h2>Save</h2>
+        <TextField label="Formulation name" maxLength={150} value={name} onChange={setName} />
+        <p className="muted">
+          Saving keeps today’s values and prices. Opening it again recalculates with the current ones. Quantities must add
+          up to the batch size.
+        </p>
+        <FormError error={saveError} />
+        {justSaved && <p role="status">Saved “{savedAs.name}”.</p>}
+        <div className="row">
+          <button type="button" className="btn btn-primary" disabled={!canSave} onClick={() => save(opened?.id ?? null)}>
+            {busy ? "Saving…" : opened ? "Save changes" : "Save"}
+          </button>
+          {opened && (
+            <button type="button" className="btn" disabled={!canSave} onClick={() => save(null)}>
+              Save as new
+            </button>
+          )}
+        </div>
       </section>
 
       <div aria-live="polite">

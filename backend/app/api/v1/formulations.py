@@ -1,0 +1,49 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path, Response
+
+from app.api.deps import DbSession
+from app.schemas.common import Page, PageParams
+from app.schemas.formulation import FormulationDetail, FormulationSave, FormulationSummary
+from app.services import formulation_service as svc
+
+router = APIRouter(prefix="/formulations", tags=["formulations"])
+Paging = Annotated[PageParams, Depends()]
+Id = Annotated[int, Path(ge=1, le=2_147_483_647)]
+
+
+@router.get("", response_model=Page[FormulationSummary])
+def list_formulations(session: DbSession, params: Paging) -> Page[FormulationSummary]:
+    items, total = svc.list_formulations(session, params)
+    return Page(items=items, page=params.page, page_size=params.page_size, total=total)
+
+
+@router.post("", response_model=FormulationDetail, status_code=201)
+def create_formulation(
+    data: FormulationSave, session: DbSession, response: Response
+) -> FormulationDetail:
+    saved = svc.create_formulation(session, data)
+    session.commit()
+    response.headers["Location"] = f"/formulations/{saved.id}"
+    return saved
+
+
+@router.get("/{formulation_id}", response_model=FormulationDetail)
+def read_formulation(formulation_id: Id, session: DbSession) -> FormulationDetail:
+    return svc.read_formulation(session, formulation_id)
+
+
+@router.put("/{formulation_id}", response_model=FormulationDetail)
+def replace_formulation(
+    formulation_id: Id, data: FormulationSave, session: DbSession
+) -> FormulationDetail:
+    saved = svc.replace_formulation(session, formulation_id, data)
+    session.commit()
+    return saved
+
+
+@router.delete("/{formulation_id}", status_code=204)
+def delete_formulation(formulation_id: Id, session: DbSession) -> Response:
+    svc.delete_formulation(session, formulation_id)
+    session.commit()
+    return Response(status_code=204)

@@ -84,6 +84,9 @@ Tables: `data_sources`, `ingredients`, `ingredient_nutrient_values`, `suppliers`
 - `supplier_ingredient_prices`: one open row (no `effective_to`) per supplier and ingredient; price > 0; transport ≥ 0; dates ordered. Prices are `NUMERIC(14,4)`.
 - No trigram search index: name search uses `ILIKE` (portable to hosted PostgreSQL without extensions).
 
+## 2c. Implemented in Phase 5 (migration 0004)
+Tables: `formulations`, `formulation_ingredients`, `formulation_nutrient_results`. As built: no `feeding_stage_id`, `specification_id`, `status` or `created_by` yet; `price_date` and `transport_included` record how the cost was priced; ingredient and supplier names are stored with the snapshot; inclusion limits used are added with the optimiser; targets are stored as `minimum`/`maximum` on each result row; `missing_ingredients` is a JSON list of names. Names are unique ignoring case. Ingredients and nutrients in use are `RESTRICT`; a deleted supplier leaves its name (`SET NULL`).
+
 ## 3. Constraints and indexes (planned)
 - FKs with `ON DELETE RESTRICT` for anything referenced by saved formulations (ingredients, nutrients, specifications); deleting an in-use ingredient is blocked → deactivate instead (implements "delete with safeguards").
 - Unique: nutrient code, ingredient active name, spec (name, version).

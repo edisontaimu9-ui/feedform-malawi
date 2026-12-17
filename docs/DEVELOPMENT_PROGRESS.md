@@ -100,10 +100,12 @@ Stages: **4A** pure engine + unit tests (done) · **4B** API (done) · **4C** sc
 - Recommended next: Phase 5, multi-ingredient manual formulation.
 
 ## Phase 5 — Manual multi-ingredient formulation: IN PROGRESS
-Stages: **5A** pure engine (done) · **5B** API (done) · **5C** workspace screen (done) · **5D** save formulations (migration) · **5E** hardening and phase report.
+Stages: **5A** pure engine (done) · **5B** API (done) · **5C** workspace screen (done) · **5D** save formulations (migration) (done) · **5E** hardening and phase report.
 
 **5A delivered:** `app/domain/formulation`: batch total check (tolerance under 1 g), per-nutrient status against caller-supplied min/max (inclusive, exact values) and an overall status. Missing data is never judged. No default requirements (Phase 6). No API, database or UI changes yet.
 
 **5B delivered:** `POST /api/v1/calculations/evaluate` (read-only): the full `analyse` result plus batch-total and target checks. Targets are supplied by the caller, and a nutrient named only in the targets is calculated too. Unknown nutrients and percentages above 100 are rejected. No database changes, no migration, no UI yet (5C).
 
 **5C delivered:** Formulation page: add and remove ingredients, quantities and batch size, optional per-nutrient targets, live analysis (calls `evaluate` 400 ms after typing stops), batch difference, target status, inclusion %, cost and the nutrient table with missing data. A result is cleared as soon as an input changes. 4 new frontend tests; checked in headless Chromium at 360 px, light and dark, against the real backend, with no horizontal overflow. No database changes. Limitations: nothing is saved (5D); the cheapest supplier price is always used (no supplier choice on screen); no charts; the picker lists the first 200 active ingredients; on a phone the result sits below the inputs.
+
+**5D delivered:** migration 0004 (`formulations`, `formulation_ingredients`, `formulation_nutrient_results`); `GET/POST /formulations`, `GET/PUT/DELETE /formulations/{id}`; save, open, update, save-as-new and delete on the Formulation page. The server recalculates everything on save and stores a snapshot. A mix that does not add up to the batch cannot be saved. An ingredient used in a saved formulation cannot be permanently deleted. Deviations from the design: no feeding stage or specification columns yet (Phase 6 adds them), no archive status (delete is permanent after confirmation), PUT instead of PATCH. Limitations: opening a record recalculates with current data and cheapest prices, and the stored snapshot has no screen of its own yet (Phase 9 reports use it); the list shows the 200 most recent.

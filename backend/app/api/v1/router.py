@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     calculations,
     data_sources,
+    formulations,
     ingredients,
     prices,
     reference,
@@ -20,3 +21,4 @@ api_router.include_router(ingredients.router)
 api_router.include_router(suppliers.router)
 api_router.include_router(prices.router)
 api_router.include_router(calculations.router)
+api_router.include_router(formulations.router)
