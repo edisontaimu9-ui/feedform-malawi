@@ -1,11 +1,14 @@
 """Least-cost engine. All ingredient values and prices are invented test data."""
 
 import random
+from collections.abc import Mapping, Sequence
 from decimal import Decimal as D
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
+from scipy.optimize import linprog as real_linprog
 
 from app.domain.formulation import Target
 from app.domain.nutrition import CalculationError
@@ -208,7 +211,12 @@ def test_mixed_nutrient_scales_are_handled() -> None:
         (100, [ing("a", "1")], {"": Target(minimum=D(1))}, "targets"),
     ],
 )
-def test_invalid_input_is_rejected(batch, mix, limits, field_name) -> None:
+def test_invalid_input_is_rejected(
+    batch: object,
+    mix: Sequence[OptimiserIngredient],
+    limits: Mapping[str, Target],
+    field_name: str,
+) -> None:
     with pytest.raises(CalculationError) as err:
         optimise_least_cost(batch, mix, limits)
     assert field_name in {i["field"] for i in err.value.issues}
@@ -220,7 +228,9 @@ def test_float_inputs_are_refused() -> None:
         optimise_least_cost(100, [bad], {})
 
 
-def _stub(monkeypatch, status: int, x: list[float] | None, message: str = "stub") -> None:
+def _stub(
+    monkeypatch: pytest.MonkeyPatch, status: int, x: list[float] | None, message: str = "stub"
+) -> None:
     monkeypatch.setattr(
         engine_module,
         "linprog",
@@ -230,21 +240,23 @@ def _stub(monkeypatch, status: int, x: list[float] | None, message: str = "stub"
     )
 
 
-def test_unbounded_is_reported(monkeypatch) -> None:
+def test_unbounded_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     _stub(monkeypatch, 3, None)
     r = optimise_least_cost(100, [ing("a", "1")], {})
     assert r.status == "unbounded" and r.ingredients == ()
 
 
 @pytest.mark.parametrize("status, x", [(1, None), (4, [1.0]), (0, None)])
-def test_solver_failure_is_reported(monkeypatch, status, x) -> None:
+def test_solver_failure_is_reported(
+    monkeypatch: pytest.MonkeyPatch, status: int, x: list[float] | None
+) -> None:
     _stub(monkeypatch, status, x, "iteration limit")
     r = optimise_least_cost(100, [ing("a", "1")], {})
     assert r.status == "solver_error" and r.ingredients == ()
     assert r.message.startswith("The solver failed")
 
 
-def test_a_wrong_solver_answer_never_passes_as_optimal(monkeypatch) -> None:
+def test_a_wrong_solver_answer_never_passes_as_optimal(monkeypatch: pytest.MonkeyPatch) -> None:
     # Claims success with CP of 9 % although 20 % is required.
     _stub(monkeypatch, 0, [1.0, 0.0])
     mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
@@ -256,7 +268,9 @@ def test_a_wrong_solver_answer_never_passes_as_optimal(monkeypatch) -> None:
     )
 
 
-def test_a_wrong_solver_answer_above_maximum_and_wrong_total(monkeypatch) -> None:
+def test_a_wrong_solver_answer_above_maximum_and_wrong_total(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
     _stub(monkeypatch, 0, [0.0, 1.0])
     r = optimise_least_cost(100, mix, {"cp": Target(maximum=D(20))})
@@ -369,11 +383,11 @@ def test_limits_too_tight_to_leave_room_for_rounding_fail_cleanly() -> None:
     assert r.status == "rounding_failed" and r.ingredients == ()
 
 
-def test_tightened_solve_that_fails_is_a_solver_error(monkeypatch) -> None:
-    real = engine_module.linprog
+def test_tightened_solve_that_fails_is_a_solver_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    real = real_linprog
     calls = []
 
-    def flaky(*a, **k):
+    def flaky(*a: Any, **k: Any) -> Any:
         calls.append(1)
         if len(calls) == 1:
             return real(*a, **k)
@@ -385,11 +399,12 @@ def test_tightened_solve_that_fails_is_a_solver_error(monkeypatch) -> None:
     assert r.status == "solver_error" and r.ingredients == ()
 
 
-def test_a_tightened_answer_that_still_fails_the_exact_check_is_never_optimal(monkeypatch) -> None:
-    real = engine_module._to_grams
+def test_a_tightened_answer_that_still_fails_the_exact_check_is_never_optimal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls = []
 
-    def always_fails(*a, **k):
+    def always_fails(*a: Any, **k: Any) -> Any:
         calls.append(1)
         return (None, {}, "cp is below its minimum")
 
@@ -397,7 +412,6 @@ def test_a_tightened_answer_that_still_fails_the_exact_check_is_never_optimal(mo
     mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
     r = optimise_least_cost(1000, mix, {"cp": Target(minimum=D(20))})
     assert r.status == "rounding_failed" and len(calls) == 2
-    assert real is not always_fails
 
 
 def test_exact_check_catches_an_ingredient_over_its_cap() -> None:
@@ -407,11 +421,13 @@ def test_exact_check_catches_an_ingredient_over_its_cap() -> None:
     assert engine_module._verify([item], [D(10)], D(10), {}, D(0))[1] is None
 
 
-def test_tightened_solve_found_infeasible_is_rounding_failed(monkeypatch) -> None:
-    real = engine_module.linprog
+def test_tightened_solve_found_infeasible_is_rounding_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real = real_linprog
     calls = []
 
-    def second_call_infeasible(*a, **k):
+    def second_call_infeasible(*a: Any, **k: Any) -> Any:
         calls.append(1)
         if len(calls) == 1:
             return real(*a, **k)
