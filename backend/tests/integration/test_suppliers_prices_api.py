@@ -1,9 +1,12 @@
 from datetime import date, timedelta
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
+from sqlalchemy.orm import Session
 
+from app.db.models import Currency
 from tests.factories import API, make_ingredient, make_supplier
 
 
@@ -156,3 +159,90 @@ def test_deleting_the_newest_price_reopens_the_one_it_closed(client: TestClient)
     after = ends()
     assert after[second["id"]] is None
     assert len(after) == 2
+
+
+# --- Phase 8B: supplier comparison ---
+
+
+def _cmp(client: TestClient, ing_id: int, **params: object) -> dict[str, Any]:
+    r = client.get(f"{API}/ingredients/{ing_id}/price-comparison", params=params)
+    assert r.status_code == 200, r.text
+    body: dict[str, Any] = r.json()
+    return body
+
+
+def test_comparison_ranks_suppliers_and_reports_transport_effect(client: TestClient) -> None:
+    ing = make_ingredient(client)
+    a, b = make_supplier(client, "Cmp A"), make_supplier(client, "Cmp B")
+    _price(client, ing["id"], a["id"], "500", transport_cost_per_kg="80")
+    _price(client, ing["id"], b["id"], "540", transport_cost_per_kg="10")
+    plain = _cmp(client, ing["id"], include_transport="false")
+    assert [r["supplier"]["id"] for r in plain["rows"]] == [a["id"], b["id"]]
+    assert plain["cheapest_supplier_id"] == a["id"] and plain["transport_changes_cheapest"] is True
+    assert plain["rows"][1]["difference_per_kg"] == "40.0000"
+    assert plain["rows"][1]["difference_pct"] == 8.0
+    delivered = _cmp(client, ing["id"], include_transport="true")
+    assert delivered["cheapest_supplier_id"] == b["id"]
+    assert delivered["rows"][0]["comparison_price_per_kg"] == "550.0000"
+    assert any("transport" in n for n in delivered["notes"])
+
+
+def test_comparison_quantity_total_and_limits(client: TestClient) -> None:
+    ing = make_ingredient(client)
+    a, b = make_supplier(client, "Qty A"), make_supplier(client, "Qty B")
+    _price(client, ing["id"], a["id"], "500", min_order_kg=1000)
+    _price(client, ing["id"], b["id"], "520", available_quantity_kg=2000)
+    body = _cmp(client, ing["id"], quantity_kg="250", include_transport="false")
+    assert (
+        body["rows"][0]["supplier"]["id"] == b["id"]
+        and body["rows"][0]["total_cost"] == "130000.00"
+    )
+    assert body["rows"][1]["rank"] is None
+    assert body["rows"][1]["issues"][0]["code"] == "below_minimum_order"
+    assert body["cheapest_supplier_id"] == b["id"]
+
+
+def test_comparison_excludes_other_currencies_and_future_prices(
+    client: TestClient, session: Session
+) -> None:
+    session.add(Currency(code="USD", name="US dollar", symbol="$", minor_units=2))
+    session.flush()
+    ing = make_ingredient(client)
+    sup = make_supplier(client, "Cur A")
+    other = make_supplier(client, "Cur B")
+    _price(client, ing["id"], sup["id"], "500")
+    _price(client, ing["id"], other["id"], "1", currency_code="USD")
+    body = _cmp(client, ing["id"], include_transport="false")
+    assert [r["supplier"]["id"] for r in body["rows"]] == [sup["id"]]
+    assert body["other_currency_prices"] == 1 and any(
+        "another currency" in n for n in body["notes"]
+    )
+    usd = _cmp(client, ing["id"], currency_code="USD", include_transport="false")
+    assert [r["supplier"]["id"] for r in usd["rows"]] == [other["id"]]
+    past = _cmp(client, ing["id"], price_date="2000-01-01")
+    assert past["rows"] == [] and past["cheapest_supplier_id"] is None
+    assert any("No supplier has a price" in n for n in past["notes"])
+
+
+def test_comparison_inactive_supplier_and_validation(client: TestClient) -> None:
+    ing = make_ingredient(client)
+    sup = make_supplier(client, "Inact A")
+    _price(client, ing["id"], sup["id"], "500")
+    client.post(f"{API}/suppliers/{sup['id']}/deactivate")
+    body = _cmp(client, ing["id"], include_transport="false")
+    assert body["rows"][0]["rank"] is None and body["cheapest_supplier_id"] is None
+    assert body["rows"][0]["issues"][0]["code"] == "supplier_inactive"
+    url = f"{API}/ingredients/{ing['id']}/price-comparison"
+    assert client.get(url, params={"quantity_kg": "0"}).status_code == 422
+    assert client.get(url, params={"currency_code": "ZZZ"}).status_code == 422
+    assert client.get(f"{API}/ingredients/999999/price-comparison").status_code == 404
+    assert client.get(f"{API}/ingredients/99999999999/price-comparison").status_code == 422
+
+
+def test_comparison_defaults_transport_from_settings(client: TestClient) -> None:
+    ing = make_ingredient(client)
+    sup = make_supplier(client, "Set A")
+    _price(client, ing["id"], sup["id"], "500", transport_cost_per_kg="25")
+    current = client.get(f"{API}/settings").json()["include_transport_in_price"]
+    body = _cmp(client, ing["id"])
+    assert body["include_transport"] is current

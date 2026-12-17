@@ -54,5 +54,14 @@ Infeasibility diagnosis (advisory; `diagnosis.py`), run only after the solver re
 The batch total and x_i ≥ 0 are never dropped. Results are for the continuous problem, the basis on which infeasibility was decided.
 Missing data: if an ingredient that could be used lacks a price, or a value for a limited nutrient, nothing is solved (`missing_data`) and the gaps are listed.
 
+## 4b. Supplier price comparison (Phase 8B)
+For one ingredient, the prices in effect on the price date in one currency (never converted) are compared.
+1. Comparison price = price per kg, plus transport per kg when transport is included. Delivered price (price + transport) and the transport share of it are always shown.
+2. A price is ruled out, listed with its reason and never ranked, when its supplier is inactive, it is marked unavailable, or (only when a purchase quantity is given) the quantity is below the minimum order or above the available quantity. Limited availability, and an available quantity that is not recorded, are notes and do not rule a price out.
+3. Equal comparison prices share a rank. The difference from the cheapest ranked price is given per kg and as a percentage (1 decimal, half up).
+4. With a quantity, total = comparison price x kg, exact, rounded to 0.01 once.
+5. The cheapest supplier is also worked out with and without transport, and the result says when transport changes it.
+This is a price comparison for buying one ingredient. It says nothing about nutrition and is not a recommendation to buy.
+
 ## 5. Safety statement
 Feasible ≠ safe. Outputs always carry: professional review required before commercial feeding; flags for data quality (non-laboratory values), aflatoxin-susceptible ingredients, anti-nutritional factor limits, and premix rates as per manufacturer. Ca and available P are evaluated together; amino acid bases are never mixed.

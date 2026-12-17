@@ -172,6 +172,41 @@ export interface Price {
   notes: string | null;
 }
 
+export interface ComparisonRow {
+  price_id: number;
+  supplier: Supplier;
+  price_per_kg: string;
+  transport_cost_per_kg: string;
+  comparison_price_per_kg: string;
+  delivered_price_per_kg: string;
+  transport_share_pct: number;
+  availability_status: Availability;
+  min_order_kg: number | null;
+  available_quantity_kg: number | null;
+  effective_from: string;
+  rank: number | null;
+  difference_per_kg: string | null;
+  difference_pct: number | null;
+  total_cost: string | null;
+  issues: { code: string; message: string; blocking: boolean }[];
+}
+
+export interface PriceComparison {
+  ingredient_id: number;
+  ingredient_name: string;
+  price_date: string;
+  currency_code: string;
+  include_transport: boolean;
+  quantity_kg: number | null;
+  rows: ComparisonRow[];
+  cheapest_supplier_id: number | null;
+  cheapest_without_transport_supplier_id: number | null;
+  cheapest_with_transport_supplier_id: number | null;
+  transport_changes_cheapest: boolean;
+  other_currency_prices: number;
+  notes: string[];
+}
+
 export interface RowIssue {
   row: number;
   column: string | null;

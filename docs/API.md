@@ -122,6 +122,8 @@ Using a specification: `POST /calculations/evaluate` and `POST /formulations` ac
 ### Phase 8 — prices, suppliers, comparison
 As built (8A): `DELETE /prices/{id}` on a supplier's open price reopens the price it had closed.
 
+As built (8B): `GET /ingredients/{id}/price-comparison` (read-only). Query: `currency_code` (default currency), `include_transport` (default: the `include_transport_in_price` setting), `price_date` (today), `quantity_kg` (optional, above 0, up to 3 decimals). Response: `rows[]` ranked cheapest first, then rows ruled out; each row has `supplier`, `price_per_kg`, `transport_cost_per_kg`, `comparison_price_per_kg` (the price ranked on), `delivered_price_per_kg`, `transport_share_pct`, `availability_status`, `min_order_kg`, `available_quantity_kg`, `rank` (null when ruled out), `difference_per_kg` and `difference_pct` against the cheapest ranked row, `total_cost` (only with `quantity_kg`) and `issues[]` (`code`, `message`, `blocking`). Also `cheapest_supplier_id`, the cheapest with and without transport, `transport_changes_cheapest`, `other_currency_prices` (left out, never converted) and `notes[]`. Money is a decimal string. An unknown currency or a quantity of 0 or less is 422; an unknown ingredient is 404.
+
 | Method | Path | Purpose |
 |---|---|---|
 | GET/POST/PATCH | `/suppliers` | Supplier CRUD |

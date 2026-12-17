@@ -8,6 +8,7 @@ import { StatusPill } from "../../components/StatusPill";
 import { useApi } from "../../hooks/useApi";
 import type { Availability, Price } from "../../types/api";
 import { formatMoney, todayLocal } from "../../utils/format";
+import { SupplierComparison } from "./SupplierComparison";
 
 function PriceForm(props: { ingredientId: number; onDone: () => void; onCancel: () => void }) {
   const suppliers = useApi(() => supplierApi.list({ status: "active", page_size: 200 }));
@@ -207,6 +208,7 @@ export function PricePanel(props: { ingredientId: number; active: boolean }) {
     .sort((a, b) => a.supplier.name.localeCompare(b.supplier.name) || b.effective_from.localeCompare(a.effective_from));
 
   return (
+    <>
     <section className="card" aria-labelledby="prices-heading">
       <div className="card-head">
         <h2 id="prices-heading">Supplier prices</h2>
@@ -286,5 +288,7 @@ export function PricePanel(props: { ingredientId: number; active: boolean }) {
         })}
       </ul>
     </section>
+    {all.length > 0 && <SupplierComparison ingredientId={props.ingredientId} prices={prices.data} />}
+    </>
   );
 }

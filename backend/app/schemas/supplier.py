@@ -93,3 +93,44 @@ class PriceOut(BaseModel):
     effective_from: date
     effective_to: date | None
     notes: str | None
+
+
+class ComparisonIssue(BaseModel):
+    code: str
+    message: str
+    blocking: bool
+
+
+class ComparisonRow(BaseModel):
+    price_id: int
+    supplier: SupplierOut
+    price_per_kg: Money
+    transport_cost_per_kg: Money
+    comparison_price_per_kg: Money
+    delivered_price_per_kg: Money
+    transport_share_pct: Quantity
+    availability_status: Availability
+    min_order_kg: Quantity | None
+    available_quantity_kg: Quantity | None
+    effective_from: date
+    rank: int | None
+    difference_per_kg: Money | None
+    difference_pct: Quantity | None
+    total_cost: Money | None
+    issues: list[ComparisonIssue]
+
+
+class PriceComparison(BaseModel):
+    ingredient_id: int
+    ingredient_name: str
+    price_date: date
+    currency_code: str
+    include_transport: bool
+    quantity_kg: Quantity | None
+    rows: list[ComparisonRow]
+    cheapest_supplier_id: int | None
+    cheapest_without_transport_supplier_id: int | None
+    cheapest_with_transport_supplier_id: int | None
+    transport_changes_cheapest: bool
+    other_currency_prices: int
+    notes: list[str]

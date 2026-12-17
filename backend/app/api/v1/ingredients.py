@@ -1,10 +1,12 @@
+from datetime import date
+from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Body, Depends, Request, Response
+from fastapi import APIRouter, Body, Depends, Query, Request, Response
 
 from app.api.deps import DbSession
 from app.core.errors import PayloadTooLargeError
-from app.schemas.common import Page, PageParams
+from app.schemas.common import DbId, Page, PageParams
 from app.schemas.importing import ImportResult
 from app.schemas.ingredient import (
     Availability,
@@ -16,8 +18,8 @@ from app.schemas.ingredient import (
     NutrientValueOut,
     NutrientValueUpdate,
 )
-from app.schemas.supplier import PriceCreate, PriceOut
-from app.services import csv_service, price_service
+from app.schemas.supplier import PriceComparison, PriceCreate, PriceOut
+from app.services import csv_service, price_comparison_service, price_service
 from app.services import ingredient_service as svc
 from app.services import nutrient_value_service as values
 
@@ -200,3 +202,22 @@ def create_ingredient_price(ingredient_id: int, data: PriceCreate, session: DbSe
     row = price_service.create_price(session, ingredient_id, data)
     session.commit()
     return PriceOut.model_validate(row)
+
+
+@router.get("/{ingredient_id}/price-comparison", response_model=PriceComparison)
+def compare_ingredient_prices(
+    ingredient_id: DbId,
+    session: DbSession,
+    currency_code: Annotated[str | None, Query(min_length=3, max_length=3)] = None,
+    include_transport: bool | None = None,
+    price_date: date | None = None,
+    quantity_kg: Annotated[Decimal | None, Query(gt=0, max_digits=14, decimal_places=3)] = None,
+) -> PriceComparison:
+    return price_comparison_service.compare_ingredient_prices(
+        session,
+        ingredient_id,
+        currency=currency_code,
+        include_transport=include_transport,
+        price_date=price_date,
+        quantity_kg=quantity_kg,
+    )

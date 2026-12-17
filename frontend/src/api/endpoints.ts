@@ -20,6 +20,7 @@ import type {
   NutrientValue,
   Page,
   Price,
+  PriceComparison,
   Requirement,
   RequirementInput,
   RunDetail,
@@ -69,6 +70,8 @@ export const ingredientApi = {
     api.delete(`/ingredients/${id}/nutrient-values/${valueId}`),
   prices: (id: number, history: boolean) =>
     api.get<Price[]>(`/ingredients/${id}/prices${qs({ history })}`),
+  compare: (id: number, query: { include_transport?: boolean; quantity_kg?: string }) =>
+    api.get<PriceComparison>(`/ingredients/${id}/price-comparison${qs(query)}`),
   addPrice: (id: number, data: Record<string, unknown>) =>
     api.post<Price>(`/ingredients/${id}/prices`, data),
   importCsv: (csv: string, validateOnly: boolean) =>

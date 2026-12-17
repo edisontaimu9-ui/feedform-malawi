@@ -22,6 +22,11 @@ def _currency(session: Session, code: str | None) -> str:
     return code
 
 
+def resolve_currency(session: Session, code: str | None) -> str:
+    """The requested currency, or the default one; unknown codes are a 422."""
+    return _currency(session, code)
+
+
 def list_prices(
     session: Session,
     *,

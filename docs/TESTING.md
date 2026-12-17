@@ -68,5 +68,8 @@ Frontend: `tests/optimiser.test.tsx` (14 tests) covers: the page is no longer a 
 - Browser: headless Chromium at 360 px against the real backend and PostgreSQL, optimal and infeasible runs, light theme, plus a dark-theme view of the infeasible result: no horizontal overflow, no page errors.
 - Totals: 529 backend tests with 100% line coverage of `app/`, 73 frontend tests.
 
+## Supplier comparison (Phase 8B)
+`tests/unit/test_price_comparison.py` (hand-calculated ranks, differences, transport share, ties, input-order independence, ruled-out rows, quantity limits, rounding) and five API tests in `test_suppliers_prices_api.py` (ranking and transport effect, quantity totals and limits, other currency and date, inactive supplier and validation, transport default from settings). `frontend/tests/supplier-comparison.test.tsx` (3): ranking and reasons shown, transport and quantity sent to the server, invalid quantity not sent. Totals: 546 backend (100% line coverage of `app/`), 79 frontend. ruff, format, mypy strict, typecheck and build clean. Checked on PostgreSQL 16. Not checked in a real browser.
+
 ## Price history (Phase 8A)
 `frontend/tests/prices.test.tsx` (3): periods by date, past prices and changes, fixing a mistake. One backend test covers reopening a price on delete. Totals: 530 backend, 76 frontend.
