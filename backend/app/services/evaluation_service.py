@@ -30,7 +30,7 @@ NOTICE = (
 )
 
 
-def _with_target_nutrients(session: Session, request: EvaluateRequest) -> list[str]:
+def with_target_nutrients(session: Session, request: EvaluateRequest) -> list[str]:
     """The requested (or core) nutrients, plus any that only appear in the targets."""
     known = {
         n.code: n
@@ -54,7 +54,7 @@ def _with_target_nutrients(session: Session, request: EvaluateRequest) -> list[s
     return list(dict.fromkeys([*base, *request.targets]))
 
 
-def _with_specification(
+def with_specification(
     session: Session, request: EvaluateRequest
 ) -> tuple[EvaluateRequest, SpecificationRef | None, list[str]]:
     """Fold the chosen specification's limits into the request's targets."""
@@ -92,8 +92,8 @@ def _with_specification(
 
 
 def evaluate(session: Session, request: EvaluateRequest) -> EvaluateResponse:
-    request, specification, spec_warnings = _with_specification(session, request)
-    codes = _with_target_nutrients(session, request)
+    request, specification, spec_warnings = with_specification(session, request)
+    codes = with_target_nutrients(session, request)
     analysis, response = calculation_service.run_analysis(
         session, request.model_copy(update={"nutrient_codes": codes})
     )

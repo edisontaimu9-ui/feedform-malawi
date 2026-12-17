@@ -6,6 +6,7 @@ This module never writes to the database, never assumes a missing value is zero 
 invents a price.
 """
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -221,10 +222,21 @@ def analyse(session: Session, request: AnalyseRequest) -> AnalyseResponse:
     return run_analysis(session, request)[1]
 
 
-def run_analysis(
-    session: Session, request: AnalyseRequest
-) -> tuple[FormulationAnalysis, AnalyseResponse]:
-    """`analyse`, also returning the engine's exact result for further checks."""
+@dataclass
+class Context:
+    """The stored data a calculation on these ingredients works from."""
+
+    currency: Currency
+    include_transport: bool
+    price_date: date
+    ingredients: list[Ingredient]
+    nutrients: list[Nutrient]
+    values: dict[tuple[int, int], IngredientNutrientValue]
+    prices: dict[int, ResolvedPrice]
+    warnings: list[str]
+
+
+def load_context(session: Session, request: AnalyseRequest) -> Context:
     app_settings = settings_service.get_settings_values(session)
     currency_code = (request.currency_code or app_settings.default_currency).upper()
     currency = session.get(Currency, currency_code)
@@ -254,6 +266,21 @@ def run_analysis(
         price_date=price_date,
         warnings=warnings,
     )
+
+    return Context(
+        currency, include_transport, price_date, ingredients, nutrients, values, prices, warnings
+    )
+
+
+def run_analysis(
+    session: Session, request: AnalyseRequest
+) -> tuple[FormulationAnalysis, AnalyseResponse]:
+    """`analyse`, also returning the engine's exact result for further checks."""
+    ctx = load_context(session, request)
+    currency, currency_code = ctx.currency, ctx.currency.code
+    include_transport, price_date = ctx.include_transport, ctx.price_date
+    ingredients, nutrients, values = ctx.ingredients, ctx.nutrients, ctx.values
+    prices, warnings = ctx.prices, ctx.warnings
 
     quantities = {line.ingredient_id: line.quantity_kg for line in request.ingredients}
     inputs: list[IngredientInput] = []

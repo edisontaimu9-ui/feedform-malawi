@@ -4,6 +4,7 @@ from app.db.models.formulation import (
     FormulationNutrientResult,
 )
 from app.db.models.ingredient import Ingredient, IngredientNutrientValue
+from app.db.models.optimisation import OptimisationRun
 from app.db.models.provenance import DataSource
 from app.db.models.reference import (
     AppSetting,
@@ -30,6 +31,7 @@ __all__ = [
     "IngredientNutrientValue",
     "Nutrient",
     "NutritionalSpecification",
+    "OptimisationRun",
     "ProductionCategory",
     "Species",
     "SpecificationRequirement",

@@ -5,6 +5,7 @@ from app.api.v1 import (
     data_sources,
     formulations,
     ingredients,
+    optimisations,
     prices,
     reference,
     settings,
@@ -24,3 +25,4 @@ api_router.include_router(prices.router)
 api_router.include_router(calculations.router)
 api_router.include_router(formulations.router)
 api_router.include_router(specifications.router)
+api_router.include_router(optimisations.router)

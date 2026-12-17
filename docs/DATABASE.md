@@ -74,7 +74,7 @@ Original design for Phase 10:
 ## 2a. Implemented in Phase 1 (migrations 0001–0002)
 Tables: `species`, `production_categories`, `feeding_stages`, `currencies`, `ingredient_categories`, `nutrients`, `app_settings`. Constraint names follow a fixed naming convention. CHECKs: nutrient `unit`/`basis`/`group` vocabularies, stage day range. FKs are `ON DELETE RESTRICT`.
 Seed (0002), structure only: species `poultry`; category `broiler`; stages `starter`, `grower`, `finisher` (typical days left NULL — to be filled only from a cited source); currency `MWK`; 7 ingredient categories; 22 nutrient definitions (energy, proximate, minerals, 9 total amino acids). No values, prices or requirements. Digestible amino-acid definitions are deferred until the Ross 308 document basis is confirmed.
-Not yet built (later phases): optimisation runs, reports. (Formulations arrived in Phase 5 and specifications in Phase 6, see 2c and 2d.)
+Migration 0006 adds `optimisation_runs` (`status`, `batch_size_kg`, `currency_code`, `formulation_id`, `solver`, `input_snapshot`, `result_snapshot`, `created_at`). Not yet built: reports. (Formulations arrived in Phase 5 and specifications in Phase 6, see 2c and 2d.)
 
 ## 2b. Implemented in Phase 2 (migration 0003)
 Tables: `data_sources`, `ingredients`, `ingredient_nutrient_values`, `suppliers`, `supplier_ingredient_prices`. As built, with differences from the original design:

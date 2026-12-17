@@ -57,7 +57,9 @@ def _name_taken() -> ConflictError:
     )
 
 
-def _apply(session: Session, formulation: Formulation, data: FormulationSave) -> None:
+def _apply(
+    session: Session, formulation: Formulation, data: FormulationSave, method: str = "manual"
+) -> None:
     name = " ".join(data.name.split())
     clash = select(Formulation.id).where(func.lower(Formulation.name) == func.lower(name))
     if formulation.id is not None:
@@ -74,7 +76,7 @@ def _apply(session: Session, formulation: Formulation, data: FormulationSave) ->
     formulation.name = name
     formulation.description = data.description
     formulation.batch_size_kg = data.batch_kg
-    formulation.method = "manual"
+    formulation.method = method
     formulation.adequacy_status = status
     formulation.currency_code = result.currency
     formulation.price_date = result.price_date
@@ -203,9 +205,11 @@ def read_formulation(session: Session, formulation_id: int) -> FormulationDetail
     return _detail(_get(session, formulation_id))
 
 
-def create_formulation(session: Session, data: FormulationSave) -> FormulationDetail:
+def create_formulation(
+    session: Session, data: FormulationSave, method: str = "manual"
+) -> FormulationDetail:
     formulation = Formulation()
-    _apply(session, formulation, data)
+    _apply(session, formulation, data, method)
     session.refresh(formulation)
     return _detail(formulation)
 

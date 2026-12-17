@@ -1,0 +1,40 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path, Response
+
+from app.api.deps import DbSession
+from app.schemas.common import Page, PageParams
+from app.schemas.formulation import FormulationDetail
+from app.schemas.optimisation import OptimiseRequest, RunDetail, RunSave, RunSummary
+from app.services import optimisation_service as svc
+
+router = APIRouter(prefix="/optimisations", tags=["optimisations"])
+Paging = Annotated[PageParams, Depends()]
+Id = Annotated[int, Path(ge=1, le=2_147_483_647)]
+
+
+@router.get("", response_model=Page[RunSummary])
+def list_runs(session: DbSession, params: Paging) -> Page[RunSummary]:
+    items, total = svc.list_runs(session, params)
+    return Page(items=items, page=params.page, page_size=params.page_size, total=total)
+
+
+@router.post("", response_model=RunDetail, status_code=201)
+def create_run(data: OptimiseRequest, session: DbSession, response: Response) -> RunDetail:
+    """Every completed run is recorded, including infeasible ones."""
+    record = svc.run(session, data)
+    session.commit()
+    response.headers["Location"] = f"/optimisations/{record.id}"
+    return record
+
+
+@router.get("/{run_id}", response_model=RunDetail)
+def read_run(run_id: Id, session: DbSession) -> RunDetail:
+    return svc.read(session, run_id)
+
+
+@router.post("/{run_id}/save", response_model=FormulationDetail, status_code=201)
+def save_run(run_id: Id, data: RunSave, session: DbSession) -> FormulationDetail:
+    saved = svc.save(session, run_id, data)
+    session.commit()
+    return saved

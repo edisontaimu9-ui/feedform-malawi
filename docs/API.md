@@ -109,11 +109,15 @@ Using a specification: `POST /calculations/evaluate` and `POST /formulations` ac
 ### Phase 7 — optimisation
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/optimisations` | Run LP. Body: stage, specification_id, batch_size_kg, ingredient selection with optional limit overrides and price source. Returns run record |
-| GET | `/optimisations/{id}` | Retrieve run (inputs, result, diagnostics) |
-| POST | `/optimisations/{id}/save` | Persist an `optimal` run as a formulation |
-Result shape: `status` (`optimal|infeasible|unbounded|error`), `formulation` (only when `optimal`), `cost{total, per_kg, per_50kg_bag, per_100kg}`, `composition`, `binding_constraints`, `margins`, `infeasibility_diagnosis`, `warnings`, `solver{name,version,message}`.
-`infeasible` is HTTP 200 with a diagnosis, never a formulation.
+| POST | `/optimisations` | Run the least-cost solve and record it (201). Body: `batch_kg`, `ingredients[]` (`ingredient_id`, optional `supplier_id`, `min_inclusion_pct`, `max_inclusion_pct`, `available_kg`), `specification_id` and/or `targets`, `currency_code`, `include_transport`, `price_date`, `species_code` |
+| GET | `/optimisations` | List runs, newest first |
+| GET | `/optimisations/{id}` | One run with its result and warnings |
+| POST | `/optimisations/{id}/save` | Save an `optimal` run as a formulation (`name`, `description`) |
+
+- `status`: `optimal`, `infeasible`, `unbounded`, `missing_data`, `solver_error`, `rounding_failed`. All are 201 and recorded; quantities are returned only when `optimal`.
+- At least one nutrient limit is required.
+- Limits left out fall back to the ingredient defaults. With no recorded maximum, none is applied and a warning names the ingredient. Ingredients marked unavailable are not used.
+- Save returns 409 if the run is already saved, or if prices, nutrient values or limits have changed since it ran.
 
 ### Phase 8 — prices, suppliers, comparison
 | Method | Path | Purpose |
