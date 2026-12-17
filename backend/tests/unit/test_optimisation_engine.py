@@ -1,0 +1,266 @@
+"""Least-cost engine. All ingredient values and prices are invented test data."""
+
+import random
+from decimal import Decimal as D
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from app.domain.formulation import Target
+from app.domain.nutrition import CalculationError
+from app.domain.optimisation import OptimiserIngredient, optimise_least_cost
+from app.domain.optimisation import engine as engine_module
+
+
+def ing(
+    key: str,
+    price: str | None,
+    cp: str | None = None,
+    me: str | None = None,
+    **limits: D,
+) -> OptimiserIngredient:
+    nutrients = {}
+    if cp is not None:
+        nutrients["cp"] = D(cp)
+    if me is not None:
+        nutrients["me"] = D(me)
+    return OptimiserIngredient(
+        key, key.title(), None if price is None else D(price), nutrients, **limits
+    )
+
+
+def test_two_ingredients_match_hand_calculation() -> None:
+    # Maize 9 % CP at 1.0, soya 46 % CP at 3.0, CP >= 20: soya = 11/37 of the mix.
+    r = optimise_least_cost(
+        100, [ing("maize", "1", "9"), ing("soya", "3", "46")], {"cp": Target(minimum=D(20))}
+    )
+    assert r.status == "optimal"
+    soya = next(i for i in r.ingredients if i.key == "soya")
+    assert abs(soya.quantity_kg - D(1100) / 37) < D("1e-6")
+    assert r.cost_per_kg is not None and abs(r.cost_per_kg - D(59) / 37) < D("1e-6")
+    assert r.total_cost is not None and abs(r.total_cost - D(5900) / 37) < D("1e-4")
+    assert abs(r.nutrients["cp"] - 20) < D("1e-6")
+    assert sum(i.quantity_kg for i in r.ingredients) - 100 < D("1e-6")
+
+
+def test_three_ingredients_match_brute_force_grid() -> None:
+    """Independent check: no point on a fine grid over the mixes beats the LP, and the best
+    grid point is within a whisker of it."""
+    mix = [
+        ing("maize", "1.0", "9", "3300"),
+        ing("soya", "3.0", "46", "2500"),
+        ing("oil", "5.0", "0", "8000", max_inclusion_pct=D(6)),
+    ]
+    limits = {"cp": Target(minimum=D(20)), "me": Target(minimum=D(3000))}
+    r = optimise_least_cost(100, mix, limits)
+    assert r.status == "optimal" and r.cost_per_kg is not None
+
+    step = 0.002
+    g = np.arange(0, 1 + step / 2, step)
+    maize, soya = np.meshgrid(g, g)
+    oil = 1 - maize - soya
+    ok = (oil >= -1e-12) & (oil <= 0.06 + 1e-12)
+    cp = 9 * maize + 46 * soya
+    me = 3300 * maize + 2500 * soya + 8000 * oil
+    ok &= (cp >= 20 - 1e-9) & (me >= 3000 - 1e-9)
+    cost = 1.0 * maize + 3.0 * soya + 5.0 * oil
+    best = float(cost[ok].min())
+    lp = float(r.cost_per_kg)
+    assert lp <= best + 1e-9
+    assert best - lp < 0.01
+
+
+def test_maximum_inclusion_binds() -> None:
+    # Soya is the cheaper ingredient, so it rises until its 20 % cap stops it.
+    mix = [ing("maize", "3", "9"), ing("soya", "1", "46", max_inclusion_pct=D(20))]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(5))})
+    assert r.status == "optimal"
+    soya = next(i for i in r.ingredients if i.key == "soya")
+    assert soya.quantity_kg == 20 and soya.inclusion_pct == 20
+
+
+def test_minimum_inclusion_forces_use() -> None:
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46", min_inclusion_pct=D(10))]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(5))})
+    soya = next(i for i in r.ingredients if i.key == "soya")
+    assert soya.quantity_kg == 10
+
+
+def test_available_quantity_caps_use() -> None:
+    mix = [ing("maize", "3", "9"), ing("soya", "1", "46", available_kg=D(5))]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(5))})
+    assert r.status == "optimal"
+    assert next(i for i in r.ingredients if i.key == "soya").quantity_kg == 5
+    # 5 kg of soya cannot reach 20 % CP.
+    assert optimise_least_cost(100, mix, {"cp": Target(minimum=D(20))}).status == "infeasible"
+
+
+def test_maximum_nutrient_limit() -> None:
+    mix = [ing("maize", "3", "9"), ing("soya", "1", "46")]
+    r = optimise_least_cost(100, mix, {"cp": Target(maximum=D(20))})
+    assert r.status == "optimal"
+    assert abs(r.nutrients["cp"] - 20) < D("1e-6")
+
+
+def test_infeasible_is_reported_not_returned_as_a_mix() -> None:
+    r = optimise_least_cost(
+        100, [ing("maize", "1", "9"), ing("soya", "3", "46")], {"cp": Target(minimum=D(50))}
+    )
+    assert r.status == "infeasible"
+    assert r.ingredients == () and r.total_cost is None and r.cost_per_kg is None
+
+
+def test_limits_that_cannot_make_up_the_batch_are_infeasible() -> None:
+    mix = [ing("a", "1", "9", max_inclusion_pct=D(40)), ing("b", "2", "9", max_inclusion_pct=D(40))]
+    assert optimise_least_cost(100, mix, {"cp": Target(minimum=D(1))}).status == "infeasible"
+
+
+def test_missing_price_and_value_are_listed_and_nothing_is_solved() -> None:
+    mix = [ing("maize", None, "9"), ing("soya", "3"), ing("fish", "4", "60")]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(20))})
+    assert r.status == "missing_data" and r.ingredients == ()
+    assert {(m.ingredient_key, m.item) for m in r.missing} == {("maize", "price"), ("soya", "cp")}
+
+
+def test_an_ingredient_that_cannot_be_used_is_not_asked_for_data() -> None:
+    mix = [
+        ing("maize", "1", "9"),
+        ing("soya", "3", "46"),
+        ing("ghost", None, None, max_inclusion_pct=D(0)),
+    ]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(20))})
+    assert r.status == "optimal"
+    ghost = next(i for i in r.ingredients if i.key == "ghost")
+    assert ghost.quantity_kg == 0 and ghost.cost == 0
+
+
+def test_unlimited_nutrient_is_not_required() -> None:
+    mix = [ing("maize", "1", "9"), ing("soya", "3")]  # soya has no CP value, CP has no limit
+    r = optimise_least_cost(100, mix, {})
+    assert r.status == "optimal"
+    assert next(i for i in r.ingredients if i.key == "maize").quantity_kg == 100
+
+
+def test_result_does_not_depend_on_input_order_or_repeats() -> None:
+    mix = [
+        ing("maize", "1.0", "9", "3300"),
+        ing("soya", "3.0", "46", "2500"),
+        ing("oil", "5.0", "0", "8000", max_inclusion_pct=D(6)),
+        ing("bran", "0.8", "14", "1900"),
+    ]
+    limits = {"cp": Target(minimum=D(20)), "me": Target(minimum=D(3000))}
+    first = optimise_least_cost(100, mix, limits)
+    shuffled = mix[:]
+    random.Random(1).shuffle(shuffled)
+    assert optimise_least_cost(100, shuffled, limits) == first
+    assert optimise_least_cost(100, mix, limits) == first
+
+
+def test_batch_size_scales_quantities_not_proportions() -> None:
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    limits = {"cp": Target(minimum=D(20))}
+    small = optimise_least_cost(100, mix, limits)
+    big = optimise_least_cost(2500, mix, limits)
+    assert small.cost_per_kg is not None and big.cost_per_kg is not None
+    assert abs(small.cost_per_kg - big.cost_per_kg) < D("1e-9")
+    for a, b in zip(small.ingredients, big.ingredients, strict=True):
+        assert abs(a.inclusion_pct - b.inclusion_pct) < D("1e-6")
+
+
+def test_mixed_nutrient_scales_are_handled() -> None:
+    # ME in thousands next to calcium in tenths of a percent.
+    maize = OptimiserIngredient("maize", "Maize", D("1"), {"me": D(3300), "ca": D("0.02")})
+    lime = OptimiserIngredient("lime", "Limestone", D("0.4"), {"me": D(0), "ca": D(38)})
+    r = optimise_least_cost(
+        100, [maize, lime], {"me": Target(minimum=D(3000)), "ca": Target(minimum=D("0.9"))}
+    )
+    assert r.status == "optimal"
+    assert r.nutrients["me"] >= 3000 - D("1e-6") and r.nutrients["ca"] >= D("0.9") - D("1e-6")
+
+
+@pytest.mark.parametrize(
+    "batch, mix, limits, field_name",
+    [
+        (0, [ing("a", "1")], {}, "batch_kg"),
+        (-5, [ing("a", "1")], {}, "batch_kg"),
+        (1.5, [ing("a", "1")], {}, "batch_kg"),
+        ("abc", [ing("a", "1")], {}, "batch_kg"),
+        (100, [], {}, "ingredients"),
+        (100, [ing("a", "1"), ing("a", "2")], {}, "ingredients[1].key"),
+        (100, [ing("", "1")], {}, "ingredients[0].key"),
+        (100, [ing("a", "-1")], {}, "ingredients[0].price_per_kg"),
+        (100, [ing("a", "1e13")], {}, "ingredients[0].price_per_kg"),
+        (100, [ing("a", "1", "-4")], {}, "ingredients[0].nutrients.cp"),
+        (100, [ing("a", "1", min_inclusion_pct=D(101))], {}, "ingredients[0].min_inclusion_pct"),
+        (100, [ing("a", "1", max_inclusion_pct=D(101))], {}, "ingredients[0].max_inclusion_pct"),
+        (100, [ing("a", "1", max_inclusion_pct=D(-1))], {}, "ingredients[0].max_inclusion_pct"),
+        (
+            100,
+            [ing("a", "1", min_inclusion_pct=D(30), max_inclusion_pct=D(20))],
+            {},
+            "ingredients[0]",
+        ),
+        (100, [ing("a", "1", min_inclusion_pct=D(30), available_kg=D(10))], {}, "ingredients[0]"),
+        (100, [ing("a", "1")], {"cp": Target()}, "targets.cp"),
+        (100, [ing("a", "1")], {"cp": Target(D(5), D(4))}, "targets.cp"),
+        (100, [ing("a", "1")], {"cp": Target(minimum=D(-1))}, "targets.cp.minimum"),
+        (100, [ing("a", "1")], {"": Target(minimum=D(1))}, "targets"),
+    ],
+)
+def test_invalid_input_is_rejected(batch, mix, limits, field_name) -> None:
+    with pytest.raises(CalculationError) as err:
+        optimise_least_cost(batch, mix, limits)
+    assert field_name in {i["field"] for i in err.value.issues}
+
+
+def test_float_inputs_are_refused() -> None:
+    bad = OptimiserIngredient("a", "A", 1.5)  # type: ignore[arg-type]
+    with pytest.raises(CalculationError):
+        optimise_least_cost(100, [bad], {})
+
+
+def _stub(monkeypatch, status: int, x: list[float] | None, message: str = "stub") -> None:
+    monkeypatch.setattr(
+        engine_module,
+        "linprog",
+        lambda *a, **k: SimpleNamespace(
+            status=status, x=None if x is None else np.array(x), message=message
+        ),
+    )
+
+
+def test_unbounded_is_reported(monkeypatch) -> None:
+    _stub(monkeypatch, 3, None)
+    r = optimise_least_cost(100, [ing("a", "1")], {})
+    assert r.status == "unbounded" and r.ingredients == ()
+
+
+@pytest.mark.parametrize("status, x", [(1, None), (4, [1.0]), (0, None)])
+def test_solver_failure_is_reported(monkeypatch, status, x) -> None:
+    _stub(monkeypatch, status, x, "iteration limit")
+    r = optimise_least_cost(100, [ing("a", "1")], {})
+    assert r.status == "solver_error" and r.ingredients == ()
+    assert r.message.startswith("The solver failed")
+
+
+def test_a_wrong_solver_answer_never_passes_as_optimal(monkeypatch) -> None:
+    # Claims success with CP of 9 % although 20 % is required.
+    _stub(monkeypatch, 0, [1.0, 0.0])
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    r = optimise_least_cost(100, mix, {"cp": Target(minimum=D(20))})
+    assert (
+        r.status == "solver_error"
+        and "cp is below its minimum" in r.message
+        and r.ingredients == ()
+    )
+
+
+def test_a_wrong_solver_answer_above_maximum_and_wrong_total(monkeypatch) -> None:
+    mix = [ing("maize", "1", "9"), ing("soya", "3", "46")]
+    _stub(monkeypatch, 0, [0.0, 1.0])
+    r = optimise_least_cost(100, mix, {"cp": Target(maximum=D(20))})
+    assert r.status == "solver_error" and "cp is above its maximum" in r.message
+    _stub(monkeypatch, 0, [0.4, 0.4])
+    r = optimise_least_cost(100, mix, {})
+    assert r.status == "solver_error" and "do not add up" in r.message

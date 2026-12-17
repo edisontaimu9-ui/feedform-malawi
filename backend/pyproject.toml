@@ -17,7 +17,7 @@ plugins = []
 exclude = ["alembic/versions"]
 
 [[tool.mypy.overrides]]
-module = ["alembic.*"]
+module = ["alembic.*", "scipy.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
