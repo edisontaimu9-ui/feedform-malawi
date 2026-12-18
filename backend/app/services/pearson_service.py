@@ -15,7 +15,7 @@ from app.schemas.calculation import (
     PearsonResponse,
     PearsonShareOut,
 )
-from app.services.calculation_service import _load_selected_values
+from app.services.calculation_service import load_selected_values
 
 NOTICE = (
     "A Pearson Square balances one nutrient only. It says nothing about energy, amino acids, "
@@ -52,7 +52,7 @@ def analyse(session: Session, request: PearsonRequest) -> PearsonResponse:
         elif not ingredient.is_active:
             problem = f"'{ingredient.name}' is inactive and cannot be used"
         else:
-            values = _load_selected_values(session, [ingredient.id], [nutrient], species.id)
+            values = load_selected_values(session, [ingredient.id], [nutrient], species.id)
             row = values.get((ingredient.id, nutrient.id))
             if row is None:
                 problem = f"'{ingredient.name}' has no selected value for {nutrient.name}"

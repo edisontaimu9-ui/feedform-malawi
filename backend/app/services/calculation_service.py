@@ -128,7 +128,7 @@ def _load_nutrients(session: Session, codes: list[str] | None) -> list[Nutrient]
     return sorted(rows, key=lambda n: (n.display_order, n.id))
 
 
-def _load_selected_values(
+def load_selected_values(
     session: Session,
     ingredient_ids: list[int],
     nutrients: list[Nutrient],
@@ -254,7 +254,7 @@ def load_context(session: Session, request: AnalyseRequest) -> Context:
 
     ingredients = _load_ingredients(session, request)
     nutrients = _load_nutrients(session, request.nutrient_codes)
-    values = _load_selected_values(session, [i.id for i in ingredients], nutrients, species.id)
+    values = load_selected_values(session, [i.id for i in ingredients], nutrients, species.id)
 
     warnings: list[str] = []
     prices = resolve_prices(

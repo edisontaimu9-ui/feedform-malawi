@@ -84,5 +84,16 @@ A scenario is the base optimiser problem with some inputs changed. Each one is s
 7. With `run_id`, the base is the stored request of that run, solved again on the data stored now. If prices, values or limits have changed since the run, a warning says the base can differ from the run.
 The result is the cheapest mix for each set of limits, not a recommendation. A cheaper scenario, especially one with relaxed limits, is not a better feed.
 
+## 4e. Formulation report content (Phase 9A)
+A report restates a saved formulation. It does not calculate anything new.
+1. Quantities, inclusion %, prices, nutrient values, limits, adequacy status and the total cost and cost per kg are the ones stored when the formulation was saved. A later change to a price, a value or a specification does not alter them.
+2. Cost per 50 kg and per 100 kg are cost per kg x 50 or x 100, rounded half up to 0.01 at the end, as in section 4c. If any ingredient had no price, the cost is `incomplete`, no figure is shown, and the ingredients without a price are named.
+3. Adequacy is worded for what it is. `meets` reads "Meets the N nutritional limit(s) it was checked against" and states that this does not mean the feed is nutritionally complete or safe. `fails` lists each unmet limit with its figures; `incomplete_data` lists the nutrients with a limit but no data (a nutrient with no limit and no data does not affect adequacy and is not listed there); `not_assessed` says nothing can be said.
+4. Only two things are read as recorded now: the specification's details and the sources of the nutrient values. For each ingredient the report lists the selected value of each nutrient (species-neutral, or for poultry where the nutrient is species-specific, as when the formulation was evaluated) with its data source and verification status. A saved formulation does not record its species, so the evaluation default (poultry) is used.
+5. Change flags. A specification, or a selected nutrient value, whose last-changed time is later than the formulation's saved time is marked `changed_since_saved`, and a note says that the nutrient figures are the saved ones while the sources are as recorded now. A value that was deleted after saving cannot be detected. The comparison uses the database clock against the application clock, so a large clock difference between the two could flag or miss a change made within moments of saving.
+6. Notes state facts that weaken a report, each once, in a fixed order: no specification, a draft or archived specification, a specification edited after approval or changed after saving, values changed after saving, the weakest verification behind the figures (estimated or unverified), ingredients with no sourced values, and an incomplete cost.
+7. Units are shown with the same labels as the screens (`pct` as %, `kcal_per_kg` as kcal/kg, and so on). The stored code is kept beside the label.
+8. Every report carries the safety notice of section 5.
+
 ## 5. Safety statement
 Feasible ≠ safe. Outputs always carry: professional review required before commercial feeding; flags for data quality (non-laboratory values), aflatoxin-susceptible ingredients, anti-nutritional factor limits, and premix rates as per manufacturer. Ca and available P are evaluated together; amino acid bases are never mixed.

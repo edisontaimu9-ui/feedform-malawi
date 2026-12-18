@@ -60,6 +60,7 @@ Money is returned as fixed 4-decimal strings (`"1250.5000"`); input may be a str
 | POST | `/formulations` | **IMPLEMENTED (5D).** Save a manual formulation. Body: as `evaluate`, plus `name` (unique, ignoring case and extra spaces) and optional `description` (blank is stored as none). Recalculated on the server; 422 if quantities do not add up to the batch; 409 if the name is taken |
 | GET | `/formulations`, `/formulations/{id}` | **IMPLEMENTED (5D).** List (newest first, paged) / retrieve the stored snapshot |
 | PUT / DELETE | `/formulations/{id}` | **IMPLEMENTED (5D).** Replace (recalculates) / delete permanently |
+| GET | `/formulations/{id}/report` | **IMPLEMENTED (9A).** The content of a formulation report as JSON (read-only; see Phase 9 below) |
 
 #### `POST /calculations/analyse` (Phase 3B, implemented)
 Read-only and repeatable: nothing is saved. Uses each ingredient's *selected* nutrient value and a resolved supplier price (rule in FORMULATION_METHODOLOGY.md section 1).
@@ -140,9 +141,12 @@ As built (8B): `GET /ingredients/{id}/price-comparison` (read-only). Query: `cur
 ### Phase 9 — reports and exports
 | Method | Path | Purpose |
 |---|---|---|
+| GET | `/formulations/{id}/report` | **IMPLEMENTED (9A).** Report document as JSON: everything a PDF report will show |
 | POST | `/formulations/{id}/reports` | Generate PDF |
 | GET | `/formulations/{id}/reports`, `/reports/{rid}/download` | List / download |
 | GET | `/formulations/{id}/export?format=csv|xlsx` | Formulation export |
+
+As built (9A): `GET /formulations/{id}/report` returns 200 with a report document, 404 for an unknown id and 422 for an id that is not between 1 and 2147483647. Read-only: it records nothing and changes nothing. Fields: `formulation_id`, `name`, `description`, `method`, `generated_on` (the day the report is built), `saved_at`, `feeding_stage`, `batch_size_kg`, `currency`, `price_date`, `transport_included`; `specification` (null if none; name, version, `saved_as`, status, stage, breed, source title, type and publisher, publication year, edition, digestible basis, `is_user_edited`, `changed_since_saved`); `ingredients[]` (quantity, inclusion %, price per kg, supplier); `nutrients[]` (value, `unit` and `unit_label`, minimum, maximum, `status` and `status_label`, `missing_ingredients`, lowest verification and its label); `adequacy` (`status`, `label`, `statement`, `not_met[]`, `data_missing[]`); `cost` (`status`, total, per kg, per 50 kg, per 100 kg, `missing_price_ingredients`); `data_sources[]` (each source once); `ingredient_sources[]` (each ingredient's selected nutrient values with `source_id`, verification and `changed_since_saved`); `notes[]`; `notice`. Figures are the ones stored when the formulation was saved. Rules in FORMULATION_METHODOLOGY.md section 4e. The PDF, CSV and Excel endpoints below are not built yet.
 
 ## 3. Auth (deferred to Phase 10)
 Planned: `POST /auth/login`, bearer token, role checks (`admin`, `nutritionist`, `viewer`) on write endpoints, specification edit restricted to authorised roles.

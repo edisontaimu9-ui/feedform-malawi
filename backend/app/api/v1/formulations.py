@@ -5,7 +5,9 @@ from fastapi import APIRouter, Depends, Path, Response
 from app.api.deps import DbSession
 from app.schemas.common import Page, PageParams
 from app.schemas.formulation import FormulationDetail, FormulationSave, FormulationSummary
+from app.schemas.report import ReportDocument
 from app.services import formulation_service as svc
+from app.services import report_service
 
 router = APIRouter(prefix="/formulations", tags=["formulations"])
 Paging = Annotated[PageParams, Depends()]
@@ -31,6 +33,11 @@ def create_formulation(
 @router.get("/{formulation_id}", response_model=FormulationDetail)
 def read_formulation(formulation_id: Id, session: DbSession) -> FormulationDetail:
     return svc.read_formulation(session, formulation_id)
+
+
+@router.get("/{formulation_id}/report", response_model=ReportDocument)
+def read_report(formulation_id: Id, session: DbSession) -> ReportDocument:
+    return report_service.build_report(session, formulation_id)
 
 
 @router.put("/{formulation_id}", response_model=FormulationDetail)
