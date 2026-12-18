@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Response
 
 from app.api.deps import DbSession
+from app.schemas.common import DbId
 from app.schemas.supplier import PriceOut, PriceUpdate
 from app.services import price_service as svc
 
@@ -8,14 +9,14 @@ router = APIRouter(prefix="/prices", tags=["prices"])
 
 
 @router.patch("/{price_id}", response_model=PriceOut)
-def patch_price(price_id: int, data: PriceUpdate, session: DbSession) -> PriceOut:
+def patch_price(price_id: DbId, data: PriceUpdate, session: DbSession) -> PriceOut:
     row = svc.update_price(session, price_id, data)
     session.commit()
     return PriceOut.model_validate(row)
 
 
 @router.delete("/{price_id}", status_code=204)
-def delete_price(price_id: int, session: DbSession) -> Response:
+def delete_price(price_id: DbId, session: DbSession) -> Response:
     svc.delete_price(session, price_id)
     session.commit()
     return Response(status_code=204)

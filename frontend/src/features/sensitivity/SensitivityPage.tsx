@@ -160,6 +160,8 @@ export function SensitivityPage() {
     setShown(null);
     setError(null);
     setBusy(false);
+    // Ingredient picks belong to the old run's ingredients, so they are cleared; everything else is kept.
+    if (runId !== id) setScenarios((all) => all.map((s) => ({ ...s, prices: [], unavailable: [], added: [] })));
     setRunId(id);
     setParams(id ? { run: id } : {}, { replace: true });
   }
@@ -199,10 +201,14 @@ export function SensitivityPage() {
           hint="Scenarios are compared with this run, solved again with today’s data."
           value={runId}
           onChange={chooseRun}
-          options={(runs.data?.items ?? []).map((r) => ({
-            value: String(r.id),
-            label: `Run ${r.id} · ${r.status.replace("_", " ")} · ${r.batch_size_kg} kg · ${new Date(r.created_at).toLocaleDateString("en-GB")}`,
-          }))}
+          options={[
+            ...(runs.data?.items ?? []).map((r) => ({
+              value: String(r.id),
+              label: `Run ${r.id} · ${r.status.replace("_", " ")} · ${r.batch_size_kg} kg · ${new Date(r.created_at).toLocaleDateString("en-GB")}`,
+            })),
+            // A run named in the address may be older than the 50 listed; it must still show as chosen.
+            ...(runId && runs.data && !runs.data.items.some((r) => String(r.id) === runId) ? [{ value: runId, label: `Run ${runId}` }] : []),
+          ]}
         />
         {runs.data && runs.data.items.length === 0 && <p className="muted">There are no runs yet. Run the optimiser first.</p>}
         <FormError error={base.error} />

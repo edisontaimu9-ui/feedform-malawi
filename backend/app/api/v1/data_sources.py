@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Response
 
 from app.api.deps import DbSession
 from app.db.models import DataSource
-from app.schemas.common import Page, PageParams
+from app.schemas.common import DbId, Page, PageParams
 from app.schemas.data_source import DataSourceCreate, DataSourceOut, DataSourceUpdate, SourceType
 from app.services import data_source_service as svc
 
@@ -37,19 +37,19 @@ def create_source(data: DataSourceCreate, session: DbSession, response: Response
 
 
 @router.get("/{source_id}", response_model=DataSourceOut)
-def read_source(source_id: int, session: DbSession) -> DataSource:
+def read_source(source_id: DbId, session: DbSession) -> DataSource:
     return svc.get_data_source(session, source_id)
 
 
 @router.patch("/{source_id}", response_model=DataSourceOut)
-def patch_source(source_id: int, data: DataSourceUpdate, session: DbSession) -> DataSource:
+def patch_source(source_id: DbId, data: DataSourceUpdate, session: DbSession) -> DataSource:
     source = svc.update_data_source(session, source_id, data)
     session.commit()
     return source
 
 
 @router.delete("/{source_id}", status_code=204)
-def delete_source(source_id: int, session: DbSession) -> Response:
+def delete_source(source_id: DbId, session: DbSession) -> Response:
     svc.delete_data_source(session, source_id)
     session.commit()
     return Response(status_code=204)

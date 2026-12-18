@@ -150,6 +150,13 @@ def _run_scenario(
         for n, change in enumerate(scenario.price_changes):
             key = named(change.ingredient_id, f"price_changes[{n}].ingredient_id")
             pct = _dec(change.change_pct)
+            if by_key[key].price_per_kg is None:
+                # A missing price stays missing, so there is nothing to change.
+                changes.append(
+                    f"{by_key[key].name} has no price, so the price change of "
+                    f"{_signed(pct)} was not applied."
+                )
+                continue
             by_key[key] = scale_price(by_key[key], pct)
             changes.append(f"Price of {by_key[key].name} changed by {_signed(pct)}.")
         for n, ingredient_id in enumerate(scenario.unavailable_ingredient_ids):

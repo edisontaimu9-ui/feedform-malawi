@@ -27,7 +27,7 @@ router = APIRouter(prefix="/ingredients", tags=["ingredients"])
 Paging = Annotated[PageParams, Depends()]
 
 
-def _detail(session: DbSession, ingredient_id: int) -> IngredientDetail:
+def _detail(session: DbSession, ingredient_id: DbId) -> IngredientDetail:
     return svc.build_detail(session, svc.get_ingredient(session, ingredient_id))
 
 
@@ -36,7 +36,7 @@ def list_ingredients(
     session: DbSession,
     params: Paging,
     q: str | None = None,
-    category_id: int | None = None,
+    category_id: DbId | None = None,
     availability_status: Availability | None = None,
     status: Literal["active", "inactive", "all"] = "active",
     incomplete: bool | None = None,
@@ -107,13 +107,13 @@ def import_ingredients(
 
 
 @router.get("/{ingredient_id}", response_model=IngredientDetail)
-def read_ingredient(ingredient_id: int, session: DbSession) -> IngredientDetail:
+def read_ingredient(ingredient_id: DbId, session: DbSession) -> IngredientDetail:
     return _detail(session, ingredient_id)
 
 
 @router.patch("/{ingredient_id}", response_model=IngredientDetail)
 def patch_ingredient(
-    ingredient_id: int, data: IngredientUpdate, session: DbSession
+    ingredient_id: DbId, data: IngredientUpdate, session: DbSession
 ) -> IngredientDetail:
     ingredient = svc.update_ingredient(session, ingredient_id, data)
     session.commit()
@@ -121,21 +121,21 @@ def patch_ingredient(
 
 
 @router.post("/{ingredient_id}/deactivate", response_model=IngredientDetail)
-def deactivate_ingredient(ingredient_id: int, session: DbSession) -> IngredientDetail:
+def deactivate_ingredient(ingredient_id: DbId, session: DbSession) -> IngredientDetail:
     ingredient = svc.deactivate_ingredient(session, ingredient_id)
     session.commit()
     return svc.build_detail(session, ingredient)
 
 
 @router.post("/{ingredient_id}/reactivate", response_model=IngredientDetail)
-def reactivate_ingredient(ingredient_id: int, session: DbSession) -> IngredientDetail:
+def reactivate_ingredient(ingredient_id: DbId, session: DbSession) -> IngredientDetail:
     ingredient = svc.reactivate_ingredient(session, ingredient_id)
     session.commit()
     return svc.build_detail(session, ingredient)
 
 
 @router.delete("/{ingredient_id}", status_code=204)
-def delete_ingredient(ingredient_id: int, session: DbSession, confirm: bool = False) -> Response:
+def delete_ingredient(ingredient_id: DbId, session: DbSession, confirm: bool = False) -> Response:
     svc.delete_ingredient(session, ingredient_id, confirm)
     session.commit()
     return Response(status_code=204)
@@ -145,14 +145,14 @@ def delete_ingredient(ingredient_id: int, session: DbSession, confirm: bool = Fa
 
 
 @router.get("/{ingredient_id}/nutrient-values", response_model=list[NutrientValueOut])
-def list_nutrient_values(ingredient_id: int, session: DbSession) -> list[NutrientValueOut]:
+def list_nutrient_values(ingredient_id: DbId, session: DbSession) -> list[NutrientValueOut]:
     svc.get_ingredient(session, ingredient_id)
     return [NutrientValueOut.model_validate(v) for v in values.list_values(session, ingredient_id)]
 
 
 @router.post("/{ingredient_id}/nutrient-values", response_model=NutrientValueOut, status_code=201)
 def add_nutrient_value(
-    ingredient_id: int, data: NutrientValueCreate, session: DbSession
+    ingredient_id: DbId, data: NutrientValueCreate, session: DbSession
 ) -> NutrientValueOut:
     ingredient = svc.get_ingredient(session, ingredient_id)
     row = values.add_value(session, ingredient, data)
@@ -162,7 +162,7 @@ def add_nutrient_value(
 
 @router.patch("/{ingredient_id}/nutrient-values/{value_id}", response_model=NutrientValueOut)
 def patch_nutrient_value(
-    ingredient_id: int, value_id: int, data: NutrientValueUpdate, session: DbSession
+    ingredient_id: DbId, value_id: DbId, data: NutrientValueUpdate, session: DbSession
 ) -> NutrientValueOut:
     row = values.update_value(session, ingredient_id, value_id, data)
     session.commit()
@@ -171,7 +171,7 @@ def patch_nutrient_value(
 
 @router.post("/{ingredient_id}/nutrient-values/{value_id}/select", response_model=NutrientValueOut)
 def select_nutrient_value(
-    ingredient_id: int, value_id: int, session: DbSession
+    ingredient_id: DbId, value_id: DbId, session: DbSession
 ) -> NutrientValueOut:
     row = values.select_value(session, ingredient_id, value_id)
     session.commit()
@@ -179,7 +179,7 @@ def select_nutrient_value(
 
 
 @router.delete("/{ingredient_id}/nutrient-values/{value_id}", status_code=204)
-def delete_nutrient_value(ingredient_id: int, value_id: int, session: DbSession) -> Response:
+def delete_nutrient_value(ingredient_id: DbId, value_id: DbId, session: DbSession) -> Response:
     values.delete_value(session, ingredient_id, value_id)
     session.commit()
     return Response(status_code=204)
@@ -190,7 +190,7 @@ def delete_nutrient_value(ingredient_id: int, value_id: int, session: DbSession)
 
 @router.get("/{ingredient_id}/prices", response_model=list[PriceOut])
 def list_ingredient_prices(
-    ingredient_id: int, session: DbSession, history: bool = False
+    ingredient_id: DbId, session: DbSession, history: bool = False
 ) -> list[PriceOut]:
     svc.get_ingredient(session, ingredient_id)
     rows = price_service.list_prices(session, ingredient_id=ingredient_id, history=history)
@@ -198,7 +198,7 @@ def list_ingredient_prices(
 
 
 @router.post("/{ingredient_id}/prices", response_model=PriceOut, status_code=201)
-def create_ingredient_price(ingredient_id: int, data: PriceCreate, session: DbSession) -> PriceOut:
+def create_ingredient_price(ingredient_id: DbId, data: PriceCreate, session: DbSession) -> PriceOut:
     row = price_service.create_price(session, ingredient_id, data)
     session.commit()
     return PriceOut.model_validate(row)

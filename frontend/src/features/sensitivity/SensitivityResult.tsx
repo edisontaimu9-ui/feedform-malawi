@@ -46,13 +46,13 @@ export function SensitivityResult({ data }: { data: SensitivityResponse }) {
         </p>
         {data.warnings.length > 0 && (
           <ul className="notice" aria-label="Warnings">
-            {data.warnings.map((w) => (
-              <li key={w}>{w}</li>
+            {data.warnings.map((w, i) => (
+              <li key={i}>{w}</li>
             ))}
           </ul>
         )}
-        {data.notes.map((n) => (
-          <p key={n} className="muted">
+        {data.notes.map((n, i) => (
+          <p key={i} className="muted">
             {n}
           </p>
         ))}
@@ -73,8 +73,8 @@ function Scenario({ outcome, currency }: { outcome: ScenarioOutcome; currency: s
     <section className="card" aria-label={`Result: ${outcome.name}`}>
       <h2>{outcome.name}</h2>
       <ul className="plain-list" aria-label="Changes made">
-        {outcome.changes.map((c) => (
-          <li key={c}>{c}</li>
+        {outcome.changes.map((c, i) => (
+          <li key={i}>{c}</li>
         ))}
       </ul>
       <p>
@@ -82,8 +82,8 @@ function Scenario({ outcome, currency }: { outcome: ScenarioOutcome; currency: s
       </p>
       {outcome.warnings.length > 0 && (
         <ul className="notice" aria-label="Scenario warnings">
-          {outcome.warnings.map((w) => (
-            <li key={w}>{w}</li>
+          {outcome.warnings.map((w, i) => (
+            <li key={i}>{w}</li>
           ))}
         </ul>
       )}
@@ -95,8 +95,8 @@ function Scenario({ outcome, currency }: { outcome: ScenarioOutcome; currency: s
           {outcome.not_compared_reason && <p className="muted">Not compared: {outcome.not_compared_reason}</p>}
           {result.diagnosis && result.diagnosis.explanation.length > 0 && (
             <ul className="plain-list" aria-label="Why no mix exists">
-              {result.diagnosis.explanation.map((e) => (
-                <li key={e}>{e}</li>
+              {result.diagnosis.explanation.map((e, i) => (
+                <li key={i}>{e}</li>
               ))}
             </ul>
           )}

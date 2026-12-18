@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 from app.domain.optimisation import OptimisationResult
 from app.domain.sensitivity import MixComparison
@@ -11,8 +11,18 @@ from app.schemas.formulation import Text
 from app.schemas.optimisation import OptimiseIngredient, OptimiseRequest, RunNutrient
 from app.schemas.specification import SpecificationRef
 
+
 # A change in percent: +20 is a rise of 20%, -10 a fall of 10%. A price cannot fall by 100% or more.
-ChangePct = Annotated[float, Field(gt=-100, le=1000, allow_inf_nan=False)]
+def _not_a_flag(value: object) -> object:
+    """true and false are not numbers here (otherwise true would silently mean +1%)."""
+    if isinstance(value, bool):
+        raise ValueError("Must be a number, not true or false")
+    return value
+
+
+ChangePct = Annotated[
+    float, BeforeValidator(_not_a_flag), Field(gt=-100, le=1000, allow_inf_nan=False)
+]
 
 
 def _distinct(values: list[int], what: str) -> list[int]:

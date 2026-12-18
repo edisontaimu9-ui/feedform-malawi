@@ -289,4 +289,26 @@ describe("Sensitivity page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add price change" }));
     expect(within(screen.getByLabelText("Price ingredient 1.1")).getByRole("option", { name: "Beans" })).toBeInTheDocument();
   });
+
+  it("keeps a run named in the address chosen even when it is not among the latest listed", async () => {
+    open(() => response([]), "/sensitivity?run=99", { "GET /optimisations/99": () => ({ ...run7, id: 99 }) });
+    await screen.findByRole("option", { name: /Run 7/ });
+    await waitFor(() => expect(screen.getByLabelText(/^Base run/)).toHaveValue("99"));
+    expect(screen.getByRole("option", { name: "Run 99" })).toBeInTheDocument();
+  });
+
+  it("clears ingredient picks, and only those, when the base run is changed", async () => {
+    const other = { ...run7, id: 8, result: { ...optimalResult, ingredients: [{ key: "3", name: "Beans", quantity_kg: "100", inclusion_pct: "100", cost: "1" }] } };
+    open(() => response([]), "/sensitivity", { "GET /optimisations/8": () => other });
+    await chooseRun();
+    await userEvent.type(screen.getByLabelText("Scenario name 1"), "Keep me");
+    await userEvent.click(screen.getByRole("button", { name: "Add price change" }));
+    await userEvent.selectOptions(screen.getByLabelText("Price ingredient 1.1"), "2");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Soya unavailable/ }));
+    await userEvent.selectOptions(screen.getByLabelText(/^Base run/), "8");
+    await screen.findByRole("checkbox", { name: /Beans unavailable/ });
+    expect(screen.queryByLabelText("Price ingredient 1.1")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Scenario name 1")).toHaveValue("Keep me");
+    expect(screen.getByRole("checkbox", { name: /Beans unavailable/ })).not.toBeChecked();
+  });
 });
