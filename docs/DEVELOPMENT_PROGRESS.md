@@ -226,7 +226,7 @@ Stages: **8A** price history (done) · **8B** supplier comparison (done) · **8C
 - Recommended next: Phase 9, reports and exports (PDF, CSV, Excel).
 
 ## Phase 9 — Reports and exports: IN PROGRESS
-Stages: **9A** report content (API, done) · **9B** PDF renderer (done) · **9C** PDF endpoint · **9D** formulation CSV and Excel export · **9E** optimiser run, comparison and sensitivity exports · **9F** download buttons on the screens · **9G** hardening and phase report.
+Stages: **9A** report content (API, done) · **9B** PDF renderer (done) · **9C** PDF endpoint (done) · **9D** formulation CSV and Excel export · **9E** optimiser run, comparison and sensitivity exports · **9F** download buttons on the screens · **9G** hardening and phase report.
 
 **9A delivered:** `GET /formulations/{id}/report`, the content of a formulation report as JSON, built from the saved record and nothing else. It has the formulation name, date built, stage, batch size, ingredients with quantity, inclusion % and price, nutrient composition against the limits it was checked with (with units and status labels), the adequacy status in plain words (which unmet limits, which missing data), total cost and cost per kg, per 50 kg and per 100 kg, the specification (source, year, breed, status), each ingredient's nutrient values with their data source and verification status, and notes about anything that weakens the report. Rules in FORMULATION_METHODOLOGY.md section 4e. No database or dependency changes. `calculation_service._load_selected_values` became the public `load_selected_values` (used by the report and the Pearson service); behaviour is unchanged.
 - Files: `backend/app/domain/report/`, `schemas/report.py`, `services/report_service.py`, `api/v1/formulations.py` (one route), `tests/unit/test_report_engine.py`, `tests/integration/test_formulation_report_api.py`.
@@ -240,3 +240,7 @@ Stages: **9A** report content (API, done) · **9B** PDF renderer (done) · **9C*
 - Tests: 696 backend (100% line coverage of `app/`, PostgreSQL 16, run in this environment); ruff, format and mypy strict clean. Frontend not touched. Two pages of a sample report were rendered to images and checked by eye; a layout problem found that way (a wrapped column header) was fixed.
 - Limitations: characters outside the bundled font print as ?; no logo or charts; no per-ingredient cost line; text extraction was tested, but not how the PDF looks in every viewer; very long tables continue across pages with the header repeated but rows are not kept together.
 - Not verified: Docker image build with ReportLab, GitHub CI, a phone PDF viewer.
+
+**9C delivered:** `GET /formulations/{id}/report.pdf` in `api/v1/formulations.py`: builds the 9A report and returns `render_pdf` of it as a download (`feedform-report-{id}.pdf`, `no-store`). Stateless: no table, no migration, no stored copy. Deviation from the API plan: no `POST .../reports`, no report list or `/reports/{rid}/download`, because the same saved record always gives the same figures.
+- Files: `backend/app/api/v1/formulations.py`, `tests/integration/test_formulation_report_pdf_api.py`.
+- Limitations: the filename is the id, not the formulation name; no screen button yet (9F).

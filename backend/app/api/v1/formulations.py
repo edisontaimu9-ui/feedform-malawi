@@ -7,7 +7,7 @@ from app.schemas.common import Page, PageParams
 from app.schemas.formulation import FormulationDetail, FormulationSave, FormulationSummary
 from app.schemas.report import ReportDocument
 from app.services import formulation_service as svc
-from app.services import report_service
+from app.services import report_pdf, report_service
 
 router = APIRouter(prefix="/formulations", tags=["formulations"])
 Paging = Annotated[PageParams, Depends()]
@@ -38,6 +38,23 @@ def read_formulation(formulation_id: Id, session: DbSession) -> FormulationDetai
 @router.get("/{formulation_id}/report", response_model=ReportDocument)
 def read_report(formulation_id: Id, session: DbSession) -> ReportDocument:
     return report_service.build_report(session, formulation_id)
+
+
+@router.get(
+    "/{formulation_id}/report.pdf",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}, "description": "The report as an A4 PDF"}},
+)
+def read_report_pdf(formulation_id: Id, session: DbSession) -> Response:
+    document = report_service.build_report(session, formulation_id)
+    return Response(
+        content=report_pdf.render_pdf(document),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="feedform-report-{formulation_id}.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.put("/{formulation_id}", response_model=FormulationDetail)
