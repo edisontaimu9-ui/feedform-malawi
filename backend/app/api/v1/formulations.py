@@ -1,13 +1,13 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Path, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.api.deps import DbSession
 from app.schemas.common import Page, PageParams
 from app.schemas.formulation import FormulationDetail, FormulationSave, FormulationSummary
 from app.schemas.report import ReportDocument
 from app.services import formulation_service as svc
-from app.services import report_pdf, report_service
+from app.services import report_export, report_pdf, report_service
 
 router = APIRouter(prefix="/formulations", tags=["formulations"])
 Paging = Annotated[PageParams, Depends()]
@@ -52,6 +52,42 @@ def read_report_pdf(formulation_id: Id, session: DbSession) -> Response:
         media_type="application/pdf",
         headers={
             "Content-Disposition": f'attachment; filename="feedform-report-{formulation_id}.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@router.get(
+    "/{formulation_id}/export",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {"text/csv": {}, _XLSX: {}},
+            "description": "The formulation report as a CSV file or an Excel workbook",
+        }
+    },
+)
+def export_formulation(
+    formulation_id: Id,
+    session: DbSession,
+    export_format: Annotated[Literal["csv", "xlsx"], Query(alias="format")],
+) -> Response:
+    document = report_service.build_report(session, formulation_id)
+    content: str | bytes
+    if export_format == "csv":
+        content, media_type = report_export.render_csv(document), "text/csv; charset=utf-8"
+    else:
+        content, media_type = report_export.render_xlsx(document), _XLSX
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="feedform-formulation-{formulation_id}.{export_format}"'
+            ),
             "Cache-Control": "no-store",
         },
     )

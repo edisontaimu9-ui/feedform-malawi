@@ -17,7 +17,7 @@ plugins = []
 exclude = ["alembic/versions"]
 
 [[tool.mypy.overrides]]
-module = ["alembic.*", "scipy.*", "reportlab.*"]
+module = ["alembic.*", "scipy.*", "reportlab.*", "openpyxl.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
