@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { calculationApi, formulationApi, ingredientApi, referenceApi, specificationApi } from "../../api/endpoints";
 import { SelectField, TextField } from "../../components/Field";
+import { DownloadButtons } from "../../components/DownloadButtons";
 import { FormError } from "../../components/FormError";
 import { useApi } from "../../hooks/useApi";
 import type { EvaluateRequest, EvaluateResult } from "../../types/api";
@@ -293,6 +294,23 @@ export function FormulationPage() {
           )}
         </div>
       </section>
+
+      {opened && (
+        <section className="card" aria-label="Report">
+          <h2>Report</h2>
+          <p className="muted">
+            The report is built from the saved version of this formulation. Save your changes first if you have edited it.
+          </p>
+          <DownloadButtons
+            title="Download the report"
+            options={[
+              { label: "PDF", get: () => formulationApi.reportPdf(opened.id) },
+              { label: "CSV", get: () => formulationApi.exportFile(opened.id, "csv") },
+              { label: "Excel", get: () => formulationApi.exportFile(opened.id, "xlsx") },
+            ]}
+          />
+        </section>
+      )}
 
       <div aria-live="polite">
         {!request && <p className="muted">Choose an ingredient and enter its quantity to see the analysis.</p>}

@@ -75,6 +75,48 @@ export async function requestText(path: string): Promise<string> {
   return response.text();
 }
 
+/** A file the server sent, ready to be saved. */
+export interface Download {
+  blob: Blob;
+  filename: string;
+}
+
+/** The file name the server asked for, or `fallback` when it did not say. */
+export function filenameFrom(header: string | null, fallback: string): string {
+  const match = header?.match(/filename="?([^";]+)"?/i);
+  return match ? match[1].trim() : fallback;
+}
+
+/** Fetches a file (PDF, CSV, Excel). A refusal arrives as the usual error envelope. */
+export async function requestFile(path: string, fallbackName: string, init?: RequestInit): Promise<Download> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: init?.body === undefined ? init?.headers : { "Content-Type": "application/json", ...init.headers },
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Check your connection.");
+  }
+  if (!response.ok) {
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      body = undefined;
+    }
+    if (isEnvelope(body)) {
+      const { code, message, details, request_id } = body.error;
+      throw new ApiError(response.status, code, message, details, request_id);
+    }
+    throw new ApiError(response.status, "HTTP_ERROR", `Request failed (${response.status})`);
+  }
+  return {
+    blob: await response.blob(),
+    filename: filenameFrom(response.headers.get("Content-Disposition"), fallbackName),
+  };
+}
+
 /** Builds "?a=1&b=2", skipping empty values. */
 export function qs(params: Record<string, string | number | boolean | null | undefined>): string {
   const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "");

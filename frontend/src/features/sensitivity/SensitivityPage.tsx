@@ -2,10 +2,11 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { ingredientApi, optimisationApi, referenceApi, sensitivityApi } from "../../api/endpoints";
+import { DownloadButtons } from "../../components/DownloadButtons";
 import { CheckField, SelectField, TextField } from "../../components/Field";
 import { FormError } from "../../components/FormError";
 import { useApi } from "../../hooks/useApi";
-import type { ScenarioInput, SensitivityResponse } from "../../types/api";
+import type { ScenarioInput, SensitivityRequest, SensitivityResponse } from "../../types/api";
 import { unitLabel } from "../../utils/format";
 import { SensitivityResult } from "./SensitivityResult";
 
@@ -141,7 +142,7 @@ export function SensitivityPage() {
   const ingredients = useApi(() => ingredientApi.list({ status: "active", sort: "name", page_size: 200 }));
   const nutrients = useApi(referenceApi.nutrients);
 
-  const [shown, setShown] = useState<{ data: SensitivityResponse; from: string } | null>(null);
+  const [shown, setShown] = useState<{ data: SensitivityResponse; from: string; request: SensitivityRequest } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const latest = useRef(0);
@@ -172,8 +173,9 @@ export function SensitivityPage() {
     setBusy(true);
     setError(null);
     try {
-      const data = await sensitivityApi.analyse({ run_id: Number(runId), scenarios: wanted });
-      if (ticket === latest.current) setShown({ data, from: wantedText });
+      const sent: SensitivityRequest = { run_id: Number(runId), scenarios: wanted };
+      const data = await sensitivityApi.analyse(sent);
+      if (ticket === latest.current) setShown({ data, from: wantedText, request: sent });
     } catch (err) {
       if (ticket === latest.current) setError(toApiError(err));
     } finally {
@@ -349,6 +351,20 @@ export function SensitivityPage() {
           <>
             {stale && <p className="notice">You have changed the inputs since this analysis. Run it again to see the effect.</p>}
             <SensitivityResult data={shown.data} />
+            <section className="card" aria-label="Download">
+              <h2>Download this analysis</h2>
+              <p className="muted">
+                The analysis is solved again on the data stored now, so the file can differ from the screen if prices or values
+                have changed in between.
+              </p>
+              <DownloadButtons
+                title="Download this analysis"
+                options={[
+                  { label: "CSV", get: () => sensitivityApi.exportFile(shown.request, "csv") },
+                  { label: "Excel", get: () => sensitivityApi.exportFile(shown.request, "xlsx") },
+                ]}
+              />
+            </section>
           </>
         )}
       </div>

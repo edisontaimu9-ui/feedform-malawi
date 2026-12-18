@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { comparisonApi, formulationApi } from "../../api/endpoints";
+import { DownloadButtons } from "../../components/DownloadButtons";
 import { CheckField } from "../../components/Field";
 import { FormError } from "../../components/FormError";
 import { StatusPill } from "../../components/StatusPill";
@@ -188,6 +189,16 @@ function CompareResult({ data }: { data: FormulationComparison }) {
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="card" aria-label="Download">
+        <h2>Download this comparison</h2>
+        <DownloadButtons
+          title="Download this comparison"
+          options={[
+            { label: "CSV", get: () => comparisonApi.exportFile(rows.map((f) => f.id), "csv") },
+            { label: "Excel", get: () => comparisonApi.exportFile(rows.map((f) => f.id), "xlsx") },
+          ]}
+        />
       </section>
       <p className="muted">{data.notice}</p>
     </>

@@ -34,7 +34,9 @@ import type {
   Supplier,
   SupplierInput,
 } from "../types/api";
-import { api, qs, request, requestText } from "./client";
+import { api, qs, request, requestFile, requestText } from "./client";
+
+export type ExportFormat = "csv" | "xlsx";
 
 export const referenceApi = {
   nutrients: () => api.get<Nutrient[]>("/nutrients"),
@@ -115,11 +117,19 @@ export const formulationApi = {
   replace: (id: number, data: FormulationSave) =>
     request<FormulationDetail>(`/formulations/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   remove: (id: number) => api.delete(`/formulations/${id}`),
+  reportPdf: (id: number) => requestFile(`/formulations/${id}/report.pdf`, `feedform-report-${id}.pdf`),
+  exportFile: (id: number, format: ExportFormat) =>
+    requestFile(`/formulations/${id}/export${qs({ format })}`, `feedform-formulation-${id}.${format}`),
 };
 
 export const comparisonApi = {
   compare: (formulationIds: number[]) =>
     api.post<FormulationComparison>("/comparisons", { formulation_ids: formulationIds }),
+  exportFile: (formulationIds: number[], format: ExportFormat) =>
+    requestFile(`/comparisons/export${qs({ format })}`, `feedform-comparison.${format}`, {
+      method: "POST",
+      body: JSON.stringify({ formulation_ids: formulationIds }),
+    }),
 };
 
 export const calculationApi = {
@@ -148,8 +158,15 @@ export const optimisationApi = {
   run: (data: OptimiseRequest) => api.post<RunDetail>("/optimisations", data),
   save: (id: number, data: { name: string; description?: string }) =>
     api.post<FormulationDetail>(`/optimisations/${id}/save`, data),
+  exportFile: (id: number, format: ExportFormat) =>
+    requestFile(`/optimisations/${id}/export${qs({ format })}`, `feedform-run-${id}.${format}`),
 };
 
 export const sensitivityApi = {
   analyse: (data: SensitivityRequest) => api.post<SensitivityResponse>("/sensitivity-analyses", data),
+  exportFile: (data: SensitivityRequest, format: ExportFormat) =>
+    requestFile(`/sensitivity-analyses/export${qs({ format })}`, `feedform-sensitivity.${format}`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
 };

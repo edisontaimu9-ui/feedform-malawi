@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { ingredientApi, optimisationApi, referenceApi, specificationApi } from "../../api/endpoints";
 import { SelectField, TextField } from "../../components/Field";
+import { DownloadButtons } from "../../components/DownloadButtons";
 import { FormError } from "../../components/FormError";
 import { StatusPill } from "../../components/StatusPill";
 import { useApi } from "../../hooks/useApi";
@@ -288,6 +289,17 @@ export function OptimiserPage() {
             <p>
               <Link to={`/sensitivity?run=${shown.run.id}`}>Test what-if changes on run {shown.run.id}</Link>
             </p>
+            <section className="card" aria-label="Download">
+              <h2>Download this run</h2>
+              <p className="muted">The recorded run as it was solved, whatever its result.</p>
+              <DownloadButtons
+                title="Download this run"
+                options={[
+                  { label: "CSV", get: () => optimisationApi.exportFile(shown.run.id, "csv") },
+                  { label: "Excel", get: () => optimisationApi.exportFile(shown.run.id, "xlsx") },
+                ]}
+              />
+            </section>
             {shown.run.status === "optimal" && (
               <section className="card form" aria-label="Save">
                 <h2>Save</h2>
