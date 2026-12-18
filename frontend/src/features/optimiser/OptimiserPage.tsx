@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { ingredientApi, optimisationApi, referenceApi, specificationApi } from "../../api/endpoints";
 import { SelectField, TextField } from "../../components/Field";
@@ -284,6 +285,9 @@ export function OptimiserPage() {
           <>
             {stale && <p className="notice">You have changed the inputs since this run. Run it again to see the effect.</p>}
             <OptimiserResult run={shown.run} />
+            <p>
+              <Link to={`/sensitivity?run=${shown.run.id}`}>Test what-if changes on run {shown.run.id}</Link>
+            </p>
             {shown.run.status === "optimal" && (
               <section className="card form" aria-label="Save">
                 <h2>Save</h2>

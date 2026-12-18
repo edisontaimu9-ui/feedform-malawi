@@ -60,6 +60,13 @@ export const NAV_ITEMS: NavItem[] = [
     summary: "Compare saved formulations on cost, ingredients and nutrients.",
   },
   {
+    path: "/sensitivity",
+    label: "Sensitivity",
+    short: "What if",
+    phase: null,
+    summary: "Test what price, availability, transport or limit changes do to the least-cost mix.",
+  },
+  {
     path: "/reports",
     label: "Reports",
     short: "Reports",

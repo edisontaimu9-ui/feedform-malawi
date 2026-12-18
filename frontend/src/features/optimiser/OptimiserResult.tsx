@@ -2,7 +2,7 @@ import { StatusPill, type PillTone } from "../../components/StatusPill";
 import type { Diagnosis, OptimisationStatus, RunDetail } from "../../types/api";
 import { formatMoney, unitLabel } from "../../utils/format";
 
-const STATUS: Record<OptimisationStatus, { text: string; tone: PillTone }> = {
+export const STATUS: Record<OptimisationStatus, { text: string; tone: PillTone }> = {
   optimal: { text: "Least-cost mix found", tone: "ok" },
   infeasible: { text: "No mix meets every limit", tone: "bad" },
   unbounded: { text: "Problem is not bounded", tone: "bad" },

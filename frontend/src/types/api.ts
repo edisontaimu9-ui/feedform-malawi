@@ -578,3 +578,67 @@ export interface RunDetail extends RunSummary {
   warnings: string[];
   notice: string;
 }
+
+// ---- Sensitivity analysis (Phase 8E/8F). Differences are scenario minus base. ----
+
+export type ShiftStatus = "entered" | "left" | "changed" | "unchanged";
+
+export interface IngredientShift {
+  key: string;
+  name: string;
+  base_kg: string;
+  scenario_kg: string;
+  change_kg: string;
+  base_pct: string;
+  scenario_pct: string;
+  change_pct_points: string;
+  status: ShiftStatus;
+}
+
+export interface MixComparison {
+  cost_per_kg_change: string;
+  cost_per_kg_change_pct: string | null;
+  total_cost_change: string;
+  cost_per_50kg_change: string;
+  cost_per_100kg_change: string;
+  mix_changed: boolean;
+  ingredients: IngredientShift[];
+}
+
+export interface ScenarioInput {
+  name: string;
+  price_changes?: { ingredient_id: number; change_pct: number }[];
+  unavailable_ingredient_ids?: number[];
+  added_ingredients?: OptimiseIngredientInput[];
+  include_transport?: boolean;
+  transport_change_pct?: number;
+  target_changes?: Record<string, { minimum?: string; maximum?: string }>;
+}
+
+export interface SensitivityRequest {
+  run_id: number;
+  scenarios: ScenarioInput[];
+}
+
+export interface ScenarioOutcome {
+  name: string;
+  changes: string[];
+  warnings: string[];
+  result: OptimisationResult;
+  comparison: MixComparison | null;
+  not_compared_reason: string | null;
+}
+
+export interface SensitivityResponse {
+  run_id: number | null;
+  price_date: string;
+  currency: string;
+  include_transport: boolean;
+  specification: SpecificationRef | null;
+  nutrients: { code: string; name: string; unit: string }[];
+  base: ScenarioOutcome;
+  scenarios: ScenarioOutcome[];
+  warnings: string[];
+  notes: string[];
+  notice: string;
+}

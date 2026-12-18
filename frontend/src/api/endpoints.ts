@@ -26,6 +26,8 @@ import type {
   RequirementInput,
   RunDetail,
   RunSummary,
+  SensitivityRequest,
+  SensitivityResponse,
   SpecificationDetail,
   SpecificationInput,
   SpecificationSummary,
@@ -146,4 +148,8 @@ export const optimisationApi = {
   run: (data: OptimiseRequest) => api.post<RunDetail>("/optimisations", data),
   save: (id: number, data: { name: string; description?: string }) =>
     api.post<FormulationDetail>(`/optimisations/${id}/save`, data),
+};
+
+export const sensitivityApi = {
+  analyse: (data: SensitivityRequest) => api.post<SensitivityResponse>("/sensitivity-analyses", data),
 };
