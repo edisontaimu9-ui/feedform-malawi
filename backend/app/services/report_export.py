@@ -19,7 +19,7 @@ import csv
 import io
 import zipfile
 from dataclasses import dataclass
-from datetime import UTC
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -298,11 +298,11 @@ def _csv_cell(cell: Cell) -> str:
     return _csv_text(cell)
 
 
-def render_csv(doc: ReportDocument) -> str:
+def write_csv(tables: list[Table]) -> str:
     """One CSV: for each section a title row, a header row, the rows, then a blank row."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    for number, table in enumerate(build_tables(doc)):
+    for number, table in enumerate(tables):
         if number:
             writer.writerow([])
         writer.writerow([_csv_text(table.title)])
@@ -310,6 +310,10 @@ def render_csv(doc: ReportDocument) -> str:
         for row in table.rows:
             writer.writerow([_csv_cell(c) for c in row])
     return out.getvalue()
+
+
+def render_csv(doc: ReportDocument) -> str:
+    return write_csv(build_tables(doc))
 
 
 # ---- Excel ----
@@ -352,13 +356,14 @@ def _fix_zip_times(data: bytes) -> bytes:
     return out.getvalue()
 
 
-def render_xlsx(doc: ReportDocument) -> bytes:
-    """One workbook with a worksheet for each section."""
+def write_xlsx(tables: list[Table], title: str, stamp: datetime) -> bytes:
+    """One workbook with a worksheet for each table. `stamp` is written as the creation and
+    modification time (naive UTC), so the same tables always give the same bytes."""
     wb = Workbook()
     wb.remove(wb.active)
     header_font = Font(bold=True)
     header_fill = PatternFill("solid", start_color="E6EBF0")
-    for table in build_tables(doc):
+    for table in tables:
         ws = wb.create_sheet(table.title)
         for c, name in enumerate(table.columns, start=1):
             head = ws.cell(row=1, column=c, value=_xlsx_text(name))
@@ -378,9 +383,8 @@ def render_xlsx(doc: ReportDocument) -> bytes:
                 ]
             )
             ws.column_dimensions[get_column_letter(c)].width = min(max(longest + 2, 10), 60)
-    stamp = doc.saved_at.astimezone(UTC).replace(tzinfo=None, microsecond=0)
     wb.properties.creator = "FeedForm Malawi"
-    wb.properties.title = _xlsx_text(doc.name)[:255]
+    wb.properties.title = _xlsx_text(title)[:255]
     wb.properties.created = stamp
     wb.properties.modified = stamp
     buffer = io.BytesIO()
@@ -388,3 +392,8 @@ def render_xlsx(doc: ReportDocument) -> bytes:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
         ExcelWriter(wb, archive).save()
     return _fix_zip_times(buffer.getvalue())
+
+
+def render_xlsx(doc: ReportDocument) -> bytes:
+    stamp = doc.saved_at.astimezone(UTC).replace(tzinfo=None, microsecond=0)
+    return write_xlsx(build_tables(doc), doc.name, stamp)

@@ -3,9 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Response
 
 from app.api.deps import DbSession
+from app.api.downloads import EXPORT_RESPONSES, ExportFormat, export_response
 from app.schemas.common import Page, PageParams
 from app.schemas.formulation import FormulationDetail
 from app.schemas.optimisation import OptimiseRequest, RunDetail, RunSave, RunSummary
+from app.services import analysis_export
 from app.services import optimisation_service as svc
 
 router = APIRouter(prefix="/optimisations", tags=["optimisations"])
@@ -31,6 +33,18 @@ def create_run(data: OptimiseRequest, session: DbSession, response: Response) ->
 @router.get("/{run_id}", response_model=RunDetail)
 def read_run(run_id: Id, session: DbSession) -> RunDetail:
     return svc.read(session, run_id)
+
+
+@router.get("/{run_id}/export", response_class=Response, responses=EXPORT_RESPONSES)
+def export_run(run_id: Id, session: DbSession, export_format: ExportFormat) -> Response:
+    """The recorded run as a CSV file or an Excel workbook. Read-only and stateless."""
+    run = svc.read(session, run_id)
+    return export_response(
+        export_format,
+        lambda: analysis_export.render_run_csv(run),
+        lambda: analysis_export.render_run_xlsx(run),
+        f"feedform-run-{run_id}",
+    )
 
 
 @router.post("/{run_id}/save", response_model=FormulationDetail, status_code=201)
