@@ -73,5 +73,16 @@ Saved formulations are compared on the figures saved with them (a later price ch
 6. Ingredient inclusion and nutrient values are shown side by side as saved. Nothing is recalculated.
 "Meets" covers only the constraints the formulation was checked against; it is not a statement that a feed is complete or safe.
 
+## 4d. Sensitivity analysis (Phase 8E)
+A scenario is the base optimiser problem with some inputs changed. Each one is solved again from scratch by the same least-cost optimiser (section 4); nothing is extrapolated from the base result.
+1. Changes: a percentage on the price in use; an ingredient made unavailable (none of it can be used); an extra candidate ingredient; transport included or left out (suppliers are chosen again under it); a percentage on every ingredient's transport cost (only when transport is included); and replacement limits for named nutrients. A transport change is applied first, then price changes on the resulting price.
+2. A missing price stays missing. A price change never turns "no price" into a number, and a scenario that needs a missing value is reported as `missing_data`, not worked out with zero.
+3. A price change keeps the supplier chosen for the base prices. It does not switch suppliers.
+4. A scenario is compared with the base only when both results are `optimal`, because only an optimal result is a formulation that meets every limit it was given. Otherwise the scenario shows its own status, diagnosis and the reason it was not compared.
+5. Differences are scenario minus base and exact: cost per kg (and as a percentage of the base), total for the batch, per 50 kg and per 100 kg, and per ingredient the quantity and inclusion in each mix (`entered`, `left`, `changed`, `unchanged`).
+6. Whole-gram rounding (section 4) can move a cost by a few thousandths, so a scenario that should change nothing may show a very small difference.
+7. With `run_id`, the base is the stored request of that run, solved again on the data stored now. If prices, values or limits have changed since the run, a warning says the base can differ from the run.
+The result is the cheapest mix for each set of limits, not a recommendation. A cheaper scenario, especially one with relaxed limits, is not a better feed.
+
 ## 5. Safety statement
 Feasible ≠ safe. Outputs always carry: professional review required before commercial feeding; flags for data quality (non-laboratory values), aflatoxin-susceptible ingredients, anti-nutritional factor limits, and premix rates as per manufacturer. Ca and available P are evaluated together; amino acid bases are never mixed.

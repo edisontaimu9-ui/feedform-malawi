@@ -34,10 +34,14 @@ def _dec(value: object) -> Decimal | None:
     return None if value is None else Decimal(str(value))
 
 
-def _prepare(
+def prepare(
     session: Session, request: OptimiseRequest
-) -> tuple[dict[str, Any], list[OptimiserIngredient], dict[str, Target]]:
-    """The run's input snapshot and the optimiser's inputs, from current stored data."""
+) -> tuple[dict[str, Any], list[OptimiserIngredient], dict[str, Target], dict[str, Decimal]]:
+    """The run's input snapshot and the optimiser's inputs, from current stored data.
+
+    The last item is the transport cost per kg of each ingredient's chosen price, by optimiser
+    key (zero where none is recorded); the sensitivity analysis uses it (Phase 8E).
+    """
     base = EvaluateRequest(
         ingredients=[
             AnalyseIngredient(
@@ -127,7 +131,10 @@ def _prepare(
         "warnings": [*ctx.warnings, *warnings],
     }
     targets = {code: Target(t.minimum, t.maximum) for code, t in base.targets.items()}
-    return snapshot, inputs, targets
+    transport = {
+        str(i.id): ctx.prices[i.id].transport_cost_per_kg or Decimal(0) for i in ctx.ingredients
+    }
+    return snapshot, inputs, targets, transport
 
 
 def _summary(run: OptimisationRun) -> RunSummary:
@@ -156,7 +163,7 @@ def _detail(run: OptimisationRun) -> RunDetail:
 
 
 def run(session: Session, request: OptimiseRequest) -> RunDetail:
-    snapshot, inputs, targets = _prepare(session, request)
+    snapshot, inputs, targets, _ = prepare(session, request)
     try:
         result = optimise_least_cost(request.batch_kg, inputs, targets)
     except CalculationError as exc:
@@ -180,6 +187,14 @@ def _get(session: Session, run_id: int, *, lock: bool = False) -> OptimisationRu
     if record is None:
         raise NotFoundError("Optimisation run not found")
     return record
+
+
+def stored_request(session: Session, run_id: int) -> tuple[OptimiseRequest, dict[str, Any]]:
+    """The request a run was made with (price date, currency and transport as resolved then)
+    and its input snapshot."""
+    record = _get(session, run_id)
+    snapshot = record.input_snapshot
+    return OptimiseRequest.model_validate(snapshot["request"]), snapshot
 
 
 def read(session: Session, run_id: int) -> RunDetail:
@@ -207,7 +222,7 @@ def save(session: Session, run_id: int, data: RunSave) -> FormulationDetail:
         raise ConflictError("This run has already been saved")
     old = record.input_snapshot
     request = OptimiseRequest.model_validate(old["request"])
-    new = _prepare(session, request)[0]
+    new = prepare(session, request)[0]
     if any(new[key] != old[key] for key in ("ingredients", "targets")):
         raise ConflictError(
             "Prices, nutrient values or limits have changed since this run. Run it again."

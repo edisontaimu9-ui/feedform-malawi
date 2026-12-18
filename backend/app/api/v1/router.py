@@ -9,6 +9,7 @@ from app.api.v1 import (
     optimisations,
     prices,
     reference,
+    sensitivity,
     settings,
     specifications,
     suppliers,
@@ -28,3 +29,4 @@ api_router.include_router(formulations.router)
 api_router.include_router(specifications.router)
 api_router.include_router(optimisations.router)
 api_router.include_router(comparisons.router)
+api_router.include_router(sensitivity.router)

@@ -68,6 +68,9 @@ Frontend: `tests/optimiser.test.tsx` (14 tests) covers: the page is no longer a 
 - Browser: headless Chromium at 360 px against the real backend and PostgreSQL, optimal and infeasible runs, light theme, plus a dark-theme view of the infeasible result: no horizontal overflow, no page errors.
 - Totals: 529 backend tests with 100% line coverage of `app/`, 73 frontend tests.
 
+## Sensitivity analysis (Phase 8E)
+`tests/unit/test_sensitivity.py` (13): price change arithmetic and refusals, a missing price never filled in, unavailable ingredient, hand-calculated cost rise (soya share stays 11/37), a cheaper protein entering while soya leaves (552.381 against 708.108 per kg), an unused ingredient changing nothing, only two optimal results compared, different batches and incomplete results refused, percentage left out for a zero base cost. `tests/integration/test_sensitivity_api.py` (27): price rise, unavailable ingredient (infeasible, diagnosed, not compared), added ingredients (cheaper source and a dearer one), transport in and out and a change in transport cost, a moved nutrient limit, missing data for a new nutrient or an unpriced ingredient, a base that is not optimal, a saved run as the base with the warning when stored data has changed, nothing recorded, validation of the request and of each scenario with the field named, and forced calculation errors. Totals: 601 backend (100% line coverage of `app/`, PostgreSQL 16), 83 frontend. ruff, format and mypy strict clean. No screen yet (8F).
+
 ## Comparison screen (Phase 8D)
 `frontend/tests/compare.test.tsx` (4): two formulations needed, ids sent, ranking, reasons, notes and both tables shown; the result is cleared when the choice changes and a late answer for the old choice is ignored; at most six can be chosen; fewer than two saved is explained. Totals: 561 backend, 83 frontend; typecheck and build clean. Not checked in a real browser.
 
