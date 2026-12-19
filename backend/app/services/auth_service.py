@@ -283,6 +283,17 @@ def logout(session: Session, context: AuthContext, client: ClientInfo) -> None:
     session.commit()
 
 
+def clean_display_name(display_name: str) -> str:
+    """The name as stored: trimmed, 1 to 100 characters."""
+    shown = display_name.strip()
+    if not 1 <= len(shown) <= 100:
+        raise DomainRuleViolation(
+            "Display name must be 1 to 100 characters",
+            details=[{"field": "display_name", "issue": "Wrong length"}],
+        )
+    return shown
+
+
 def _refuse_password(field: str, message: str) -> DomainRuleViolation:
     return DomainRuleViolation(message, details=[{"field": field, "issue": message}])
 
@@ -366,8 +377,8 @@ def create_user(
     created_by: int | None = None,
     client: ClientInfo | None = None,
 ) -> User:
-    """Add an account (the caller commits). Used by the first-administrator command and, in
-    10B2d, by the administrator's user screen."""
+    """Add an account (the caller commits). Used by the first-administrator command and by
+    `POST /users` (10B2d)."""
     name = normalise_username(username)
     if not USERNAME_PATTERN.fullmatch(name):
         raise DomainRuleViolation(
@@ -375,12 +386,7 @@ def create_user(
             "starting with a letter or digit",
             details=[{"field": "username", "issue": "Not a valid username"}],
         )
-    shown = display_name.strip()
-    if not 1 <= len(shown) <= 100:
-        raise DomainRuleViolation(
-            "Display name must be 1 to 100 characters",
-            details=[{"field": "display_name", "issue": "Wrong length"}],
-        )
+    shown = clean_display_name(display_name)
     if role not in ROLES:
         raise DomainRuleViolation(
             f"Role must be one of: {', '.join(ROLES)}",

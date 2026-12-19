@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 from app.db.models.auth import AuditEvent
 
 # Event names. The login code writes the first seven; DATA_CHANGED is written once per
-# successful change to data (10B2c).
+# successful change to data (10B2c); the last four are what an administrator does to accounts
+# (10B2d).
 LOGIN = "login"
 LOGIN_FAILED = "login_failed"
 ACCOUNT_LOCKED = "account_locked"
@@ -17,6 +18,10 @@ PASSWORD_CHANGED = "password_changed"
 PASSWORD_CHANGE_FAILED = "password_change_failed"
 USER_CREATED = "user_created"
 DATA_CHANGED = "data_changed"
+USER_UPDATED = "user_updated"
+PASSWORD_RESET = "password_reset"
+ACCOUNT_UNLOCKED = "account_unlocked"
+SESSIONS_REVOKED = "sessions_revoked"
 
 
 def record(

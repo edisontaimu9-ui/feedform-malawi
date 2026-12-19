@@ -162,7 +162,7 @@ As built (9E): three more exports, each in the same two formats as 9D (`format` 
 - `POST /sensitivity-analyses/export` (filename `feedform-sensitivity`): the body is the one of `POST /sensitivity-analyses`, and the analysis is solved again on the data stored now (the same re-solve as the analysis itself; nothing is taken from the client). Sections: Summary, Scenarios (the base first, then each scenario with its changes, cost and cost change, and why it was not compared), Mixes, Ingredient changes, Nutrients and Notes.
 Nothing is recorded by any of the three. Rules in FORMULATION_METHODOLOGY.md section 4e item 11.
 
-## 3. Auth (Phase 10B2: login core 10B2b, role checks 10B2c; user administration follows)
+## 3. Auth (Phase 10B2: login core 10B2b, role checks 10B2c, user administration and audit API 10B2d)
 Cookie session, three roles (`viewer`, `nutritionist`, `admin`) and an admin-only user and audit API. The reasons for each decision are in [AUTHENTICATION.md](AUTHENTICATION.md). Since 10B2c every endpoint except `GET /health`, `GET /health/ready`, `GET /meta/version` and `POST /auth/login` needs a signed-in person, and most need a role (below).
 
 | Method | Path | Answers |
@@ -176,6 +176,23 @@ New error codes: `NOT_AUTHENTICATED` (401), `FORBIDDEN` (403, the role is too lo
 
 ### 3a. Access rules (10B2c)
 - **Client header.** Every request other than GET, HEAD and OPTIONS (including `POST /auth/login`) must send `X-FeedForm-Client: 1`, otherwise **403** `CLIENT_HEADER_MISSING`. It is checked before the sign-in. A browser adds a custom header to a cross-site request only if the CORS list allows it, which is what stops cross-site forgery. CORS now allows this header and credentials for the origins in `CORS_ORIGINS` (never `*`; the setting refuses it).
-- **Roles.** `viewer`: every GET, and the calculators that store nothing: `POST /calculations/*`, `/comparisons` (and `/export`), `/sensitivity-analyses` (and `/export`). `nutritionist`: everything else that creates, changes or deletes data, including `POST /optimisations` and `/optimisations/{id}/save`, CSV import, price, supplier, ingredient, nutrient-value, specification, data-source and formulation changes, and approving or archiving a specification. `admin`: also `PATCH /settings` (users and the audit API follow in 10B2d). A role includes those before it. **401** `NOT_AUTHENTICATED` with no valid session; **403** `FORBIDDEN` when the role is too low.
+- **Roles.** `viewer`: every GET, and the calculators that store nothing: `POST /calculations/*`, `/comparisons` (and `/export`), `/sensitivity-analyses` (and `/export`). `nutritionist`: everything else that creates, changes or deletes data, including `POST /optimisations` and `/optimisations/{id}/save`, CSV import, price, supplier, ingredient, nutrient-value, specification, data-source and formulation changes, and approving or archiving a specification. `admin`: also `PATCH /settings`, the `/users` routes and `GET /audit-events` (section 3b). A role includes those before it. **401** `NOT_AUTHENTICATED` with no valid session; **403** `FORBIDDEN` when the role is too low.
 - **Temporary password.** While `must_change_password` is true every route except `GET /auth/me`, `POST /auth/change-password` and `POST /auth/logout` answers **403** `PASSWORD_CHANGE_REQUIRED`.
 - A body that is not valid JSON is refused with 422 before the sign-in is looked at; nothing is read or changed by it.
+
+### 3b. Users and the audit trail (10B2d, administrators only)
+Lists are paged like the others (`page`, `page_size` up to 200) and return `{items, page, page_size, total}`. A user is `{id, username, display_name, role, is_active, must_change_password, is_locked, locked_until, last_login_at, password_changed_at, created_at, updated_at}`; the password and its hash are never returned. Every request below that changes something needs the client header (3a).
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/users` | Paged, ordered by username. Query: `q` (matches the username or display name, `%` and `_` taken literally), `role` (`viewer`, `nutritionist`, `admin`), `status` (`active`, `inactive`, `all`; default `all`). |
+| POST | `/users` | Body `{username, display_name, role, password}`. **201** the new user and a `Location` header. The password is temporary: `must_change_password` is always set. **422** for a bad username, display name, role or password (the rules are those of `change-password`); **409** if the username (any case) is taken. |
+| GET | `/users/{id}` | **200** one user; **404**. |
+| PATCH | `/users/{id}` | Body with any of `display_name`, `role`, `is_active` (at least one, none null, no other field). **200** the user. Deactivating ends all the person's sign-ins. **409** if it would deactivate or demote the last active administrator. |
+| POST | `/users/{id}/reset-password` | Body `{password}`, a new temporary password. **200** the user, with `must_change_password` set, every sign-in ended and any lock lifted. **422** for a password that breaks the rules, or when the person is the caller (use `change-password`). |
+| POST | `/users/{id}/unlock` | **200** the user, no longer locked and with the wrong-password count cleared. |
+| GET | `/users/{id}/sessions` | **200** a list (newest first, at most 100) of `{id, created_at, last_seen_at, expires_at, revoked_at, user_agent, ip_address, is_active}`. No token is returned. |
+| DELETE | `/users/{id}/sessions` | **204**, signs the person out everywhere. |
+| GET | `/audit-events` | Newest first. Query: `user_id`, `event` (exact name), `date_from`, `date_to` (UTC days, both included; **422** when `date_from` is after `date_to`). Items are `{id, created_at, user_id, username, event, method, path, status_code, request_id, ip_address, detail}`. There is no way to add, change or delete an event through the API. |
+
+Audit event names: `login`, `login_failed`, `account_locked`, `logout`, `password_changed`, `password_change_failed`, `user_created`, `user_updated`, `password_reset`, `account_unlocked`, `sessions_revoked` and `data_changed`.

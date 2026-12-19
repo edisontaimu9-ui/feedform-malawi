@@ -1,6 +1,6 @@
 # FeedForm Malawi — Authentication and roles
 
-Status: design agreed, database built (10B2a), login core built (10B2b) and role checks built (10B2c): every route except the four public ones needs a login and a role, every change needs the client header, a temporary password blocks everything but changing it, and each successful change to data is audited. User administration follows in 10B2d, the screens in 10B2e, deployment in 10B2f. The existing web screens do not sign in or send the header yet, so the web app cannot be used against this build; nothing is deployed until 10B2f.
+Status: design agreed, database built (10B2a), login core built (10B2b), role checks built (10B2c) and user administration with the audit API built (10B2d): every route except the four public ones needs a login and a role, every change needs the client header, a temporary password blocks everything but changing it, each successful change to data is audited, and an administrator can now manage accounts and read the audit trail through the API. The screens follow in 10B2e, deployment in 10B2f. The existing web screens do not sign in or send the header yet, so the web app cannot be used against this build; nothing is deployed until 10B2f.
 
 ## Why
 The application has so far been protected only by the Caddy password in front of it. Anyone with that one password, or any route to the API, can change or delete everything, and nothing records who did what. Login and roles give each person their own account, limit what a role can change, and keep a record of changes.
@@ -31,7 +31,7 @@ A change of mind about who may approve a specification is one line in the permis
 
 Public (no login): `GET /health`, `GET /health/ready`, `GET /meta/version`, `POST /auth/login`.
 
-## Endpoints (as designed; the first four are built, 10B2b)
+## Endpoints (all built: `/auth` in 10B2b, `/users` and `/audit-events` in 10B2d)
 
 | Method | Path | Role |
 |---|---|---|
@@ -39,14 +39,14 @@ Public (no login): `GET /health`, `GET /health/ready`, `GET /meta/version`, `POS
 | POST | `/auth/logout` | any signed-in user |
 | GET | `/auth/me` | any signed-in user (name, role, `must_change_password`) |
 | POST | `/auth/change-password` | any signed-in user. Body `current_password`, `new_password`. Ends the other sessions |
-| GET, POST | `/users` | admin (10B2d) |
+| GET, POST | `/users` | admin |
 | GET, PATCH | `/users/{id}` | admin. Display name, role, active |
 | POST | `/users/{id}/reset-password` | admin. Sets a temporary password and `must_change_password` |
 | POST | `/users/{id}/unlock` | admin |
 | GET, DELETE | `/users/{id}/sessions` | admin |
 | GET | `/audit-events` | admin. Paged, newest first, filter by user, event, date |
 
-The last active administrator cannot be deactivated or demoted. A person cannot remove their own admin role if they are the last one.
+The last active administrator cannot be deactivated or demoted (409). That covers the person themselves: an administrator who is the last one cannot step down.
 
 ## What 10B2b built, and the details that the design left open
 
@@ -72,6 +72,20 @@ The last active administrator cannot be deactivated or demoted. A person cannot 
 - **Audit of changes (decision 8).** After a request has been answered with a 2xx status, and only if it was a POST, PUT, PATCH or DELETE on a route that needs the nutritionist role or higher, one `data_changed` event is written: who (`user_id`, `username`), `method`, the real `path` (so "who changed price 17" can be answered), `status_code`, `request_id`, `ip_address` and `detail.route`, the route as written in the code (for example `/suppliers/{supplier_id}`, relative to `/api/v1`). Refused, invalid and missing-record requests, reads and the viewer calculators write nothing. The event is committed just after the change, in its own transaction, so a crash between the two could lose an event, and if writing it fails the change still stands and the failure is logged as an error (`Audit trail write failed`), because telling the person that a saved change failed would make them repeat it.
 - **Order of checks.** Client header, then sign-in, then must-change-password, then role. A body that is not valid JSON is refused with 422 before the sign-in is looked at (the framework reads the body first); nothing is read or changed by it. A well-formed body with the wrong fields from a stranger is a 401.
 - **Tests:** the shared `client` fixture is now an administrator who is signed in and sends the header, so the existing tests still show what each route does. `anon_client` is a stranger, and `client_for_role("viewer")` is a person with that role.
+
+## What 10B2d built, and the details that the design left open
+
+- **Endpoints built:** `GET` and `POST /users`, `GET` and `PATCH /users/{id}`, `POST /users/{id}/reset-password`, `POST /users/{id}/unlock`, `GET` and `DELETE /users/{id}/sessions`, and `GET /audit-events`. All are for administrators only. There is no migration: the 0007 tables are enough.
+- **New accounts always start with a temporary password.** `POST /users` takes the username, display name, role and a temporary password chosen by the administrator, and always sets `must_change_password`, so the person must choose their own at first sign-in. The password is checked against the same rules as any other, and is never returned or written to the audit trail. There is no option to create an account without this flag.
+- **The administrator chooses the temporary password; the server does not generate one.** That keeps one way of setting a password (the same rules everywhere) and means a password is never sent back in a response. The administrator hands it to the person by a route of their own.
+- **`PATCH /users/{id}`** changes the display name, the role or `is_active`; the username never changes (the field is refused). At least one field is needed and none may be null. A role change takes effect on the person's next request, with no need to sign in again, because the role is read from the account on every request. Deactivating ends all the person's sign-ins at once (design decision 5). A change that would change nothing writes no audit event.
+- **The last-administrator rule is checked under a lock.** The person and every active administrator are locked together in one query, in a fixed order, so two administrators cannot each remove the other at the same moment. An inactive administrator does not count. The answer is 409 (it depends on the state of other accounts).
+- **Reset password** sets a new temporary password, sets `must_change_password`, ends all the person's sign-ins and lifts any lock. An administrator **cannot reset their own password** this way (422): their own account uses `POST /auth/change-password`, which asks for the current password, so a stolen administrator session cannot be used to take over the account silently.
+- **Unlock** clears the lock and the count of wrong passwords. On an account that is neither locked nor holding wrong attempts it changes and writes nothing.
+- **Sessions:** `GET /users/{id}/sessions` lists the person's most recent 100 sign-ins (newest first) with when and from where, and whether each is still live (`is_active`: not revoked, under 7 days old, used in the last 8 hours). The token and its hash are never returned. `DELETE` signs the person out everywhere (204), including the administrator's own sessions if they point it at themselves.
+- **Audit events written by an administrator's actions:** `user_updated` (detail `changes` with `from` and `to` for each field, `by`, and `sessions_revoked` if deactivating ended any), `password_reset` (`by`, `sessions_revoked`), `account_unlocked` (`by`, `was_locked`) and `sessions_revoked` (`by`, `count`; not written when there was nothing to end). `user_created` now also names the administrator in `created_by`. Each event is recorded against the person it concerns, so filtering the trail by that person shows everything done to them. Every one of these requests is also recorded as an ordinary `data_changed` event naming the administrator and the route, because these routes need the administrator role.
+- **`GET /audit-events`:** newest first, paged like the other lists. Filters: `user_id`, `event` (exact name, up to 40 characters), `date_from` and `date_to`. Dates are whole **UTC** days and both ends are included; a range that runs backwards is a 422. The trail is read-only: no method other than GET exists on it.
+- **Not yet:** the screens (10B2e) and the Docker and deployment settings (10B2f). A person cannot yet be deleted, only deactivated, so their audit history always stays attached to a name.
 
 ## Database (migration 0007)
 `users`, `user_sessions`, `audit_events`. Full column list in DATABASE.md section 2e. No rows are created by the migration.

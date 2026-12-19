@@ -35,6 +35,7 @@ ROUTE_ROLES: dict[tuple[str, str], str] = {
     ("POST", "/auth/logout"): SIGNED_IN,
     ("GET", "/auth/me"): SIGNED_IN,
     ("POST", "/auth/change-password"): SIGNED_IN,
+    ("GET", "/audit-events"): A,
     ("GET", "/currencies"): V,
     ("GET", "/feeding-stages"): V,
     ("GET", "/ingredient-categories"): V,
@@ -102,6 +103,14 @@ ROUTE_ROLES: dict[tuple[str, str], str] = {
     ("POST", "/suppliers/{supplier_id}/deactivate"): N,
     ("GET", "/suppliers/{supplier_id}/prices"): V,
     ("POST", "/suppliers/{supplier_id}/reactivate"): N,
+    ("GET", "/users"): A,
+    ("POST", "/users"): A,
+    ("GET", "/users/{user_id}"): A,
+    ("PATCH", "/users/{user_id}"): A,
+    ("POST", "/users/{user_id}/reset-password"): A,
+    ("POST", "/users/{user_id}/unlock"): A,
+    ("GET", "/users/{user_id}/sessions"): A,
+    ("DELETE", "/users/{user_id}/sessions"): A,
 }
 ROLES = (V, N, A)
 SAFE = {"GET", "HEAD", "OPTIONS"}
@@ -124,7 +133,7 @@ def _url(path: str) -> str:
     # Large enough never to exist, small enough to pass the id limit. Role checks come first.
     for name in ("source_id", "formulation_id", "ingredient_id", "value_id", "run_id"):
         path = path.replace("{" + name + "}", "987654321")
-    for name in ("price_id", "spec_id", "supplier_id"):
+    for name in ("price_id", "spec_id", "supplier_id", "user_id"):
         path = path.replace("{" + name + "}", "987654321")
     return f"{API}{path.replace('{nutrient_code}', 'CP')}"
 
