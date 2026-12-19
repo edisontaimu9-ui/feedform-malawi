@@ -292,7 +292,7 @@ While a file is being prepared the buttons are disabled and one says "Preparing�
 
 ## Phase 10 — Quality assurance and deployment: IN PROGRESS
 
-Steps: 10A baseline · 10B security review · 10C mathematical validation · 10D database and integration · 10E browser and responsive tests · 10F performance · 10G deployment documentation · 10H phase report.
+Steps: 10A baseline · 10B security review · **10B2 login and roles (a to f, added after 10B at the owner's request)** · 10C mathematical validation · 10D database and integration · 10E browser and responsive tests · 10F performance · 10G deployment documentation · 10H phase report.
 
 **10A delivered (baseline, no code changes):** the whole project was cloned fresh, installed and run from nothing in a clean container (Python 3.12.3, Node 22, PostgreSQL 16.13 from apt) to learn what is really true before changing anything.
 - Backend: 810 passed, 1 warning, about 53 s; 100% line coverage of `app/` (5,324 statements); `ruff check`, `ruff format --check` (134 files), `mypy app tests` (133 files, strict) clean; `pip-audit` on `requirements.txt`: no known vulnerabilities.
@@ -321,4 +321,12 @@ Steps: 10A baseline · 10B security review · 10C mathematical validation · 10D
 - Verified with real nginx 1.24 (installed here, not Docker) in front of the real API and the production frontend build: `nginx -t`, static headers, deep-link fallback, API headers, 1.8 MB body answered by the API, 2.5 MB body answered by nginx in JSON, 50 MB chunked body refused by the API.
 - Database: none. Endpoints: none added. New setting: `MAX_REQUEST_BYTES`.
 - Limitations: the Content-Security-Policy was not exercised in a browser (10E); the Docker images were not built; no load or rate-limit testing (10F).
+
+## Phase 10 — 10B2: login and roles (added at the owner's request after 10B)
+Steps: **10B2a** design and database (done) · 10B2b login core (password hashing, sessions, login, logout, change password, throttling, first-admin command) · 10B2c role checks on every route, CSRF header, audit of changes, route-coverage test · 10B2d user administration and audit API · 10B2e frontend (sign-in, role-aware screens, users and audit pages) · 10B2f deployment, rollout and close. 10C (mathematical validation) follows.
+
+**10B2a delivered (design and database, no behaviour change):** the choices (cookie session, CSRF header, built-in scrypt, 5-failure lockout, session lifetimes, roles and what each may do, no default account, audit trail) are written in `docs/AUTHENTICATION.md`. Migration 0007 adds `users`, `user_sessions` and `audit_events` (columns in DATABASE.md 2e); models in `backend/app/db/models/auth.py`. No user is created and no endpoint changed, so the application behaves exactly as before.
+- Files: `backend/app/db/models/auth.py`, `models/__init__.py`, `alembic/versions/0007_users_sessions_audit.py`, `tests/integration/test_auth_schema.py`, `test_system_endpoints.py` (expected revision 0007), `docs/AUTHENTICATION.md`, `DATABASE.md`, `API.md`, `SECURITY.md`, `README.md`.
+- Tests: 37 new (892 backend in all, 100% line coverage of `app/`; frontend 120 unchanged), in SQL: every role accepted and unknown or wrongly-cased ones refused; username length, lower case and uniqueness; display-name length; negative failed-login count; missing hash or role; sessions hold a hash and no token column; token hash must be 64 lower-case hex (7 bad forms); hash unique; expiry after creation; session needs a user; deleting a user deletes their sessions; audit events survive their user with the name kept; indexes. The existing model-versus-migration check and the downgrade/upgrade roundtrip pass with 0007. Four constraints were removed from the migration one at a time and each time tests failed (6, 6, 1 and 1).
+- Limitations: nothing is enforced yet; the password-hash format and the lists of common passwords are defined in 10B2b.
 

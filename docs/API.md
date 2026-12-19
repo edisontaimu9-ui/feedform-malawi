@@ -162,5 +162,5 @@ As built (9E): three more exports, each in the same two formats as 9D (`format` 
 - `POST /sensitivity-analyses/export` (filename `feedform-sensitivity`): the body is the one of `POST /sensitivity-analyses`, and the analysis is solved again on the data stored now (the same re-solve as the analysis itself; nothing is taken from the client). Sections: Summary, Scenarios (the base first, then each scenario with its changes, cost and cost change, and why it was not compared), Mixes, Ingredient changes, Nutrients and Notes.
 Nothing is recorded by any of the three. Rules in FORMULATION_METHODOLOGY.md section 4e item 11.
 
-## 3. Auth (deferred to Phase 10)
-Planned: `POST /auth/login`, bearer token, role checks (`admin`, `nutritionist`, `viewer`) on write endpoints, specification edit restricted to authorised roles.
+## 3. Auth (Phase 10B2: designed, not yet built)
+Cookie session, three roles (`viewer`, `nutritionist`, `admin`) and an admin-only user and audit API. Endpoints, roles and the reasons for each decision are in [AUTHENTICATION.md](AUTHENTICATION.md). Until 10B2c is finished no endpoint asks for a login.

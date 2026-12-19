@@ -1,3 +1,4 @@
+from app.db.models.auth import AuditEvent, User, UserSession
 from app.db.models.formulation import (
     Formulation,
     FormulationIngredient,
@@ -20,6 +21,7 @@ from app.db.models.supplier import Supplier, SupplierIngredientPrice
 
 __all__ = [
     "AppSetting",
+    "AuditEvent",
     "Currency",
     "DataSource",
     "FeedingStage",
@@ -37,4 +39,6 @@ __all__ = [
     "SpecificationRequirement",
     "Supplier",
     "SupplierIngredientPrice",
+    "User",
+    "UserSession",
 ]

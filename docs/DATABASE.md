@@ -92,6 +92,9 @@ Tables: `nutritional_specifications` (unique on lower(name) and version; `data_s
 Nutrient definitions added (12, no values): digestible lysine, methionine, methionine + cystine and threonine, each once per ileal basis, coded `<aa>_dig_sid` (standardised), `_aid` (apparent), `_tid` (true). The basis the Ross document uses could not be confirmed here, so none was assumed: the owner enters requirements and ingredient values on the basis the document states.
 Not built: `specification_ratios` (Ca:avP), still deferred to the phase that needs it.
 
+## 2e. Implemented in Phase 10 (migration 0007)
+`users` (`username` lower-case and unique, 3 to 60 characters; `display_name`; `password_hash` (scrypt, never returned by the API); `role` in `viewer`, `nutritionist`, `admin`; `is_active`; `must_change_password`; `failed_login_count` (never negative); `locked_until`; `last_login_at`; `password_changed_at`; timestamps), `user_sessions` (`user_id` FK cascade; `token_hash` unique, 64 lower-case hex characters: the SHA-256 of the cookie token, which is never stored; `expires_at` after `created_at`; `last_seen_at`; `revoked_at`; `user_agent`; `ip_address`; indexes on `user_id` and `expires_at`) and `audit_events` (append-only; `user_id` FK set null, with the `username` kept; `event`; `method`; `path`; `status_code`; `request_id`; `ip_address`; `detail` JSONB; indexes on `created_at` and `user_id`). No user is seeded. Design in AUTHENTICATION.md. `app_settings` stays global (an administrator edits it); the planned per-user `user_id` column is not added.
+
 ## 3. Constraints and indexes (planned)
 - FKs with `ON DELETE RESTRICT` for anything referenced by saved formulations (ingredients, nutrients, specifications); deleting an in-use ingredient is blocked → deactivate instead (implements "delete with safeguards").
 - Unique: nutrient code, ingredient active name, spec (name, version).
