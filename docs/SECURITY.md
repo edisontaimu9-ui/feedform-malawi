@@ -1,0 +1,41 @@
+# FeedForm Malawi — Security
+
+Status: Phase 10B review done. This is a review of the code and of a running copy, not a penetration test by an outside party.
+
+## What protects the application today
+
+| Layer | Protection |
+|---|---|
+| Network | Docker ports are bound to `127.0.0.1` by default (`BIND_ADDR`). The live server is reached only through Caddy. |
+| Transport and login | Caddy gives HTTPS and one HTTP basic-auth login (see DEPLOYMENT.md). **The app has no login of its own**, so this password is the only protection. Anyone who can reach the API directly, or who has the password, can read, change and delete everything. |
+| Input | Every request body and parameter is checked by Pydantic; database access is through the ORM with bound parameters (no SQL is built from user text). |
+| Output | Errors use one envelope and never show a traceback. API docs are off when `APP_ENV=production`. Spreadsheet and CSV exports stop text from being run as a formula. The React app has no raw-HTML sinks. |
+| Secrets | None are in the repository or its history. `.env` is ignored; a production start is refused while the database URL still holds the placeholder password. |
+| Dependencies | `pip-audit` and `npm audit` found nothing (10A). |
+
+## Phase 10B changes
+
+- **Request-size limit.** Before, a 50 MB request body was read and parsed in full. Now the API refuses a body over 1.5 MB (`MAX_REQUEST_BYTES`, default 1,500,000) with a 413 in the usual error envelope, whether the size is declared or the body arrives in chunks. The CSV import keeps its own 1 MB message for files between 1.0 and 1.5 MB. nginx stops anything above 2 MB and answers in the same envelope.
+- **Security headers** on every API response, including errors and CORS preflights: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`. nginx sends the same on the web pages plus a Content-Security-Policy (scripts, styles and connections from the app's own origin only).
+- **Request ids.** A client-supplied `X-Request-ID` is kept only if it is 1 to 64 letters, digits, `.`, `_` or `-`. Before, any text of any length was copied into response headers and error bodies.
+- **Search boxes** treat `%` and `_` as the characters typed. Before, `%` matched everything and `_` any single character. This was a correctness fault, not an injection: values were already bound parameters.
+- **Server banner** (`server: uvicorn`, nginx version) removed.
+- **Compose** publishes ports on `127.0.0.1` unless `BIND_ADDR` says otherwise (it was `0.0.0.0`). The live server already set `127.0.0.1`.
+
+## Checked and found sound
+
+Documentation hidden in production; CORS refuses an origin that is not listed and answers a listed one; SQL-looking and path-traversal text in search and URLs is harmless; no secret in the tree or the git history; a nothing-stored guarantee after a refused request; no unsafe browser storage or HTML injection in the frontend.
+
+## Open items
+
+1. **No application login or roles (decision needed).** API.md and ARCHITECTURE.md deferred this to Phase 10. The deployed copy is single-user behind Caddy, which is adequate for that use. Roles (`admin`, `nutritionist`, `viewer`) are needed only if more than one person will use it or specifications must be editable by some people only. The options are in the 10B report.
+2. **HTTPS-only header.** Caddy does not send `Strict-Transport-Security` unless told to. Add `header Strict-Transport-Security "max-age=31536000"` inside the site block once HTTPS is known to work (this is hard to undo, so it is left to the owner).
+3. **Password guessing.** Caddy basic auth has no lockout. Use a long random password (the DEPLOYMENT.md command makes one). A rate limit needs a Caddy plugin or a firewall rule.
+4. **Default development passwords.** `docker-compose.yml` falls back to `feedform_dev` for the database when `POSTGRES_PASSWORD` is not set. Set it in `.env` on any server. The production guard only catches `change-me`.
+5. **Not run in a browser.** The Content-Security-Policy was tested for syntax and delivery with real nginx, but the app was not loaded in a browser under it. 10E does that; if a screen misbehaves, the policy is the first suspect.
+6. **Personal details in DEPLOYMENT.md.** It holds the owner's e-mail address and login name. Keep the repository private, or remove them.
+7. Rate limiting, audit logging of who changed what, and backups of the `.env` are not in place.
+
+## Reporting a problem
+
+Tell the project owner directly; do not open a public issue for a vulnerability.

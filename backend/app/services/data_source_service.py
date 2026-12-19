@@ -5,6 +5,7 @@ from app.core.errors import ConflictError, DomainRuleViolation, NotFoundError
 from app.db.models import DataSource, IngredientNutrientValue, NutritionalSpecification
 from app.schemas.common import PageParams
 from app.schemas.data_source import DataSourceCreate, DataSourceUpdate
+from app.services.search import contains_pattern
 
 
 def check_source_rules(
@@ -31,8 +32,11 @@ def list_data_sources(
 ) -> tuple[list[DataSource], int]:
     stmt = select(DataSource)
     if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(DataSource.title.ilike(like) | DataSource.publisher.ilike(like))
+        like = contains_pattern(q)
+        stmt = stmt.where(
+            DataSource.title.ilike(like, escape="\\")
+            | DataSource.publisher.ilike(like, escape="\\")
+        )
     if source_type:
         stmt = stmt.where(DataSource.source_type == source_type)
     total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0

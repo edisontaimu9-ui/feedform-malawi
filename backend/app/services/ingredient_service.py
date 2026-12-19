@@ -23,6 +23,7 @@ from app.schemas.ingredient import (
 )
 from app.schemas.reference import IngredientCategoryOut, NutrientOut
 from app.services import nutrient_value_service
+from app.services.search import contains_pattern
 from app.services.usage import ingredient_usage
 
 # The nutrients AGENT.md lists for every ingredient. Completeness is judged against these.
@@ -211,7 +212,7 @@ def list_ingredients(
         .outerjoin(counts, counts.c.ingredient_id == Ingredient.id)
     )
     if q:
-        stmt = stmt.where(Ingredient.name.ilike(f"%{q.strip()}%"))
+        stmt = stmt.where(Ingredient.name.ilike(contains_pattern(q), escape="\\"))
     if category_id is not None:
         stmt = stmt.where(Ingredient.category_id == category_id)
     if availability_status:

@@ -35,6 +35,7 @@ from app.schemas.specification import (
     StageRef,
 )
 from app.services.nutrient_value_service import UNIT_CEILING
+from app.services.search import contains_pattern
 
 Spec = NutritionalSpecification
 
@@ -326,8 +327,10 @@ def list_specifications(
 ) -> tuple[list[Spec], int]:
     stmt = select(Spec).join(FeedingStage, Spec.feeding_stage_id == FeedingStage.id)
     if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(Spec.name.ilike(like) | Spec.breed_or_strain.ilike(like))
+        like = contains_pattern(q)
+        stmt = stmt.where(
+            Spec.name.ilike(like, escape="\\") | Spec.breed_or_strain.ilike(like, escape="\\")
+        )
     if feeding_stage_code:
         stmt = stmt.where(FeedingStage.code == feeding_stage_code)
     if status:

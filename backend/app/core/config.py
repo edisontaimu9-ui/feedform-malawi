@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PLACEHOLDER_PASSWORD = "change-me"
@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     default_currency: str = "MWK"
     reports_dir: str = "./reports_output"
+    # Largest request body the API reads. The CSV import allows 1,000,000 bytes of file; this
+    # leaves room above it so that the import can still explain its own limit.
+    max_request_bytes: int = Field(default=1_500_000, ge=10_000, le=50_000_000)
 
     @field_validator("database_url")
     @classmethod

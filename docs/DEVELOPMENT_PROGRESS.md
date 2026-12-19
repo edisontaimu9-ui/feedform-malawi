@@ -307,3 +307,18 @@ Steps: 10A baseline · 10B security review · 10C mathematical validation · 10D
 - Not verified: Docker, the CI runner, a real browser (10E and 10G).
 - Environment note: tests need `TEST_DATABASE_URL` to name a database ending in `_test`; here `feedform_test` on a local PostgreSQL 16.
 
+**10B delivered (security review):** the code was read for security and a production-mode copy was probed with 20 awkward requests. Details and the remaining items are in `docs/SECURITY.md`.
+- Found and fixed:
+  - **No request-size limit.** A 5 MB and a 50 MB body were read and parsed in full (memory risk); the CSV import checked its 1 MB limit only after reading the body. New `BodyLimitMiddleware` (`app/core/security.py`): 413 in the error envelope, for a declared length and for chunked bodies, limit `MAX_REQUEST_BYTES` (default 1,500,000).
+  - **`X-Request-ID` copied unchecked** (10 KB tested) into response headers and error bodies. Now 1 to 64 plain characters or replaced.
+  - **No security headers** and a `server: uvicorn` banner. Added `SecurityHeadersMiddleware`, `--no-server-header`, and nginx headers plus a Content-Security-Policy; nginx limit 2 MB with a JSON 413.
+  - **`%` and `_` acted as wildcards** in the ingredient, supplier, data-source and specification searches (`app/services/search.py`). Not an injection (parameters were already bound).
+  - **Compose published ports on `0.0.0.0` by default.** Now `127.0.0.1` (`.env.example` too). The live server already used loopback.
+- Checked and sound: docs off in production, CORS allow-list, SQL-like and path-traversal input, no secrets in the tree or history, no raw-HTML sinks in the frontend, errors without tracebacks, `.gitignore`.
+- Decision needed: no application login or roles (the deployed copy relies on Caddy basic auth); see SECURITY.md open item 1.
+- Files: `backend/app/core/security.py`, `core/config.py` (`max_request_bytes`), `main.py`, `services/search.py`, the four search services (`ingredient_service.py`, `supplier_service.py`, `data_source_service.py`, `specification_service.py`), `backend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`, `.env.example`, `docs/SECURITY.md`, `tests/integration/test_security_10b.py`.
+- Tests: 45 new, 855 backend in all with 100% line coverage of `app/`, 120 frontend unchanged (request ids, headers on success, 404, 405, 422 and CORS preflight, size limit declared, chunked, at the limit, import limits, nothing stored after a refusal, literal search in four lists). Each of the four fixes was removed once to confirm its tests fail (4, 7, 1 and 8 failures).
+- Verified with real nginx 1.24 (installed here, not Docker) in front of the real API and the production frontend build: `nginx -t`, static headers, deep-link fallback, API headers, 1.8 MB body answered by the API, 2.5 MB body answered by nginx in JSON, 50 MB chunked body refused by the API.
+- Database: none. Endpoints: none added. New setting: `MAX_REQUEST_BYTES`.
+- Limitations: the Content-Security-Policy was not exercised in a browser (10E); the Docker images were not built; no load or rate-limit testing (10F).
+

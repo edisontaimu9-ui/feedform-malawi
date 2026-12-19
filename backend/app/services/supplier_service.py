@@ -5,6 +5,7 @@ from app.core.errors import ConflictError, NotFoundError
 from app.db.models import Supplier, SupplierIngredientPrice
 from app.schemas.common import PageParams
 from app.schemas.supplier import SupplierCreate, SupplierUpdate
+from app.services.search import contains_pattern
 
 
 def _clean_email(email: str | None) -> str | None:
@@ -45,8 +46,10 @@ def list_suppliers(
 ) -> tuple[list[Supplier], int]:
     stmt = select(Supplier)
     if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(Supplier.name.ilike(like) | Supplier.district.ilike(like))
+        like = contains_pattern(q)
+        stmt = stmt.where(
+            Supplier.name.ilike(like, escape="\\") | Supplier.district.ilike(like, escape="\\")
+        )
     if status == "active":
         stmt = stmt.where(Supplier.is_active.is_(True))
     elif status == "inactive":

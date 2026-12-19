@@ -112,3 +112,6 @@ cd backend && pip install -r requirements-dev.txt && ruff check . && ruff format
 cd ../frontend && npm ci && npm run typecheck && npm test && npm run build
 ```
 
+## Security tests (Phase 10B)
+`backend/tests/integration/test_security_10b.py` (45): request ids (kept when plain, replaced when too long or containing spaces, line breaks, markup or non-ASCII), security headers on a success, 404, 405, 422 and a CORS preflight, one `Cache-Control` value, the size limit (declared too large, exactly at the limit, chunked over and under, the client's request id kept in a refusal, nothing stored, the import's own 1 MB message between 1.0 and 1.5 MB, the server's message far above it, other ASGI scopes passed through, an unrelated failure not hidden), and literal `%` and `_` in the ingredient, supplier, data-source and specification searches. Each of the four fixes was removed once to confirm that tests fail. Real nginx 1.24 was also run in front of the API for the header and body-limit behaviour (see DEVELOPMENT_PROGRESS.md, 10B); that check is manual, not in CI.
+
