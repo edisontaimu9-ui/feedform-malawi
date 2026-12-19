@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    auth,
     calculations,
     comparisons,
     data_sources,
@@ -18,6 +19,7 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 api_router.include_router(system.router)
+api_router.include_router(auth.router)
 api_router.include_router(settings.router)
 api_router.include_router(reference.router)
 api_router.include_router(data_sources.router)

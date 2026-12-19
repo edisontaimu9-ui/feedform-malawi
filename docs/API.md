@@ -162,5 +162,14 @@ As built (9E): three more exports, each in the same two formats as 9D (`format` 
 - `POST /sensitivity-analyses/export` (filename `feedform-sensitivity`): the body is the one of `POST /sensitivity-analyses`, and the analysis is solved again on the data stored now (the same re-solve as the analysis itself; nothing is taken from the client). Sections: Summary, Scenarios (the base first, then each scenario with its changes, cost and cost change, and why it was not compared), Mixes, Ingredient changes, Nutrients and Notes.
 Nothing is recorded by any of the three. Rules in FORMULATION_METHODOLOGY.md section 4e item 11.
 
-## 3. Auth (Phase 10B2: designed, not yet built)
-Cookie session, three roles (`viewer`, `nutritionist`, `admin`) and an admin-only user and audit API. Endpoints, roles and the reasons for each decision are in [AUTHENTICATION.md](AUTHENTICATION.md). Until 10B2c is finished no endpoint asks for a login.
+## 3. Auth (Phase 10B2: login core built in 10B2b; roles and user administration follow)
+Cookie session, three roles (`viewer`, `nutritionist`, `admin`) and an admin-only user and audit API. The reasons for each decision are in [AUTHENTICATION.md](AUTHENTICATION.md). Until 10B2c is finished no other endpoint asks for a login.
+
+| Method | Path | Answers |
+|---|---|---|
+| POST | `/auth/login` | Body `{"username", "password"}`. **200** the person `{id, username, display_name, role, must_change_password}` and a `feedform_session` cookie (HttpOnly, SameSite=Strict, `Path=/api`, `Secure` in production). **401** `NOT_AUTHENTICATED` for a wrong password, an unknown name or a deactivated account (one message for all three). **423** `ACCOUNT_LOCKED` with `Retry-After` (seconds). **429** `TOO_MANY_ATTEMPTS` with `Retry-After`. **422** for a malformed body. |
+| POST | `/auth/logout` | **204**, ends this session and clears the cookie. 401 when not signed in. |
+| GET | `/auth/me` | **200** the signed-in person; **401** `NOT_AUTHENTICATED` when there is no valid session. |
+| POST | `/auth/change-password` | Body `{"current_password", "new_password"}`. **204**, and every other session of the person is ended. **422** with `details[].field` of `current_password` (wrong; counts towards the lock) or `new_password` (rule broken); **423** while locked; 401 when not signed in. |
+
+New error codes: `NOT_AUTHENTICATED` (401), `ACCOUNT_LOCKED` (423), `TOO_MANY_ATTEMPTS` (429). The envelope is unchanged. The first administrator is made with `python -m app.cli create-admin`; there is no endpoint for it and no default account.

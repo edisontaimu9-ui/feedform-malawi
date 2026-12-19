@@ -15,10 +15,18 @@ class AppError(Exception):
     status_code = 400
     code = "BAD_REQUEST"
 
-    def __init__(self, message: str, *, details: list[dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        details: list[dict[str, Any]] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
         self.message = message
         self.details = details or []
+        # Extra response headers, e.g. Retry-After.
+        self.headers = headers or {}
 
 
 class NotFoundError(AppError):
@@ -41,6 +49,26 @@ class PayloadTooLargeError(AppError):
     code = "PAYLOAD_TOO_LARGE"
 
 
+class UnauthenticatedError(AppError):
+    status_code = 401
+    code = "NOT_AUTHENTICATED"
+
+
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "FORBIDDEN"
+
+
+class AccountLockedError(AppError):
+    status_code = 423
+    code = "ACCOUNT_LOCKED"
+
+
+class TooManyAttemptsError(AppError):
+    status_code = 429
+    code = "TOO_MANY_ATTEMPTS"
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "SERVICE_UNAVAILABLE"
@@ -55,6 +83,7 @@ def error_response(
     message: str,
     details: list[dict[str, Any]] | None,
     request: Request,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None)
     body = {
@@ -65,13 +94,15 @@ def error_response(
             "request_id": request_id,
         }
     }
-    return JSONResponse(status_code=status_code, content=body)
+    return JSONResponse(status_code=status_code, content=body, headers=headers)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
-        return error_response(exc.status_code, exc.code, exc.message, exc.details, request)
+        return error_response(
+            exc.status_code, exc.code, exc.message, exc.details, request, exc.headers
+        )
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

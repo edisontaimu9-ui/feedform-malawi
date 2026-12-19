@@ -44,6 +44,20 @@ def engine() -> Iterator[Engine]:
     eng.dispose()
 
 
+@pytest.fixture(autouse=True)
+def cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Real scrypt costs about 0.1 s a hash, which would slow every login in the test suite.
+
+    The production cost is asserted, and one real hash is made, in tests/unit/test_passwords.py.
+    """
+    from app.core import passwords
+
+    monkeypatch.setattr(passwords, "SCRYPT_N", 2**4)
+    passwords._dummy_hash.cache_clear()
+    yield
+    passwords._dummy_hash.cache_clear()
+
+
 @pytest.fixture
 def alembic_cfg() -> Config:
     return _alembic_config(TEST_DATABASE_URL)

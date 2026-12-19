@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     # leaves room above it so that the import can still explain its own limit.
     max_request_bytes: int = Field(default=1_500_000, ge=10_000, le=50_000_000)
 
+    # Login (Phase 10B2b). The session cookie is marked Secure (HTTPS only) in production unless
+    # this is set to false for a server that is reached over plain HTTP.
+    session_cookie_secure: bool | None = None
+    # Behind a reverse proxy every request seems to come from the proxy. Name the header the
+    # proxy sets with the real address (Caddy: X-Forwarded-For); the last value in it is used,
+    # because that is the one the trusted proxy added. Leave empty when not behind a proxy.
+    client_ip_header: str = ""
+
     @field_validator("database_url")
     @classmethod
     def _normalise_database_url(cls, value: str) -> str:
@@ -48,6 +56,12 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def cookie_secure(self) -> bool:
+        if self.session_cookie_secure is not None:
+            return self.session_cookie_secure
+        return self.app_env == "production"
 
     @property
     def docs_enabled(self) -> bool:

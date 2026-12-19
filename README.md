@@ -2,7 +2,7 @@
 
 Poultry feed formulation and least-cost optimisation software, focused on Malawi. Broiler starter, grower and finisher first.
 
-**Status:** Phases 0 to 9 complete (Phases 8 and 9 await owner review). Phase 10 (quality assurance and deployment) is in progress: 10A (test baseline) and 10B (security review) are done; 10B2 (login and roles) is under way, with its design and tables done; mathematical validation, database and integration, browser and responsive tests, performance and deployment documentation follow. No nutritional data is pre-loaded.
+**Status:** Phases 0 to 9 complete (Phases 8 and 9 await owner review). Phase 10 (quality assurance and deployment) is in progress: 10A (test baseline) and 10B (security review) are done; 10B2 (login and roles) is under way, with its design, tables and login core (10B2b) done but not yet enforced on the other routes; mathematical validation, database and integration, browser and responsive tests, performance and deployment documentation follow. No nutritional data is pre-loaded.
 
 ## Planned capabilities
 Ingredient database with sourced nutrient data and supplier prices · nutritional specifications · Pearson Square · multi-ingredient manual formulation · least-cost linear-programming optimiser · formulation comparison and sensitivity analysis · PDF/CSV/Excel reports. Default currency: MWK.

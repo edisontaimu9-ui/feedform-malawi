@@ -18,6 +18,8 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "CORS_ORIGINS",
         "DEFAULT_CURRENCY",
         "REPORTS_DIR",
+        "SESSION_COOKIE_SECURE",
+        "CLIENT_IP_HEADER",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -57,3 +59,27 @@ def test_production_disables_docs() -> None:
 def test_cors_origins_parsed_and_trimmed() -> None:
     s = _make(cors_origins="http://a.test, http://b.test ,")
     assert s.cors_origin_list == ["http://a.test", "http://b.test"]
+
+
+_PROD_DB = "postgresql://feedform:a-real-secret@db:5432/feedform"
+
+
+def test_the_session_cookie_is_secure_in_production_only_by_default() -> None:
+    assert _make().cookie_secure is False
+    assert _make(app_env="test").cookie_secure is False
+    assert _make(app_env="production", database_url=_PROD_DB).cookie_secure is True
+
+
+def test_the_secure_flag_can_be_set_either_way() -> None:
+    assert _make(session_cookie_secure=True).cookie_secure is True
+    # A production server reached over plain HTTP (e.g. inside a private network).
+    assert (
+        _make(
+            app_env="production", database_url=_PROD_DB, session_cookie_secure=False
+        ).cookie_secure
+        is False
+    )
+
+
+def test_no_proxy_header_is_trusted_by_default() -> None:
+    assert _make().client_ip_header == ""

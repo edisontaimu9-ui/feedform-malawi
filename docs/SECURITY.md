@@ -28,7 +28,7 @@ Documentation hidden in production; CORS refuses an origin that is not listed an
 
 ## Open items
 
-1. **No application login or roles (in progress, 10B2).** Decided: build it. The design is in AUTHENTICATION.md and the tables exist (migration 0007); the login code, role checks, user screens and rollout follow in 10B2b to 10B2f. Until then Caddy's password is the only protection.
+1. **Application login and roles (in progress, 10B2).** The design is in AUTHENTICATION.md, the tables exist (migration 0007) and the login core is built (10B2b: scrypt passwords, cookie sessions, 5-failure lock, per-address limit, audit of logins). **It does not protect anything yet:** no other route asks for a login until the role checks of 10B2c, and the user screens and rollout follow in 10B2d to 10B2f. Until then Caddy's password is the only protection.
 2. **HTTPS-only header.** Caddy does not send `Strict-Transport-Security` unless told to. Add `header Strict-Transport-Security "max-age=31536000"` inside the site block once HTTPS is known to work (this is hard to undo, so it is left to the owner).
 3. **Password guessing.** Caddy basic auth has no lockout. Use a long random password (the DEPLOYMENT.md command makes one). A rate limit needs a Caddy plugin or a firewall rule.
 4. **Default development passwords.** `docker-compose.yml` falls back to `feedform_dev` for the database when `POSTGRES_PASSWORD` is not set. Set it in `.env` on any server. The production guard only catches `change-me`.
