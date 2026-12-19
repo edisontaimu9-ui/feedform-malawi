@@ -162,8 +162,8 @@ As built (9E): three more exports, each in the same two formats as 9D (`format` 
 - `POST /sensitivity-analyses/export` (filename `feedform-sensitivity`): the body is the one of `POST /sensitivity-analyses`, and the analysis is solved again on the data stored now (the same re-solve as the analysis itself; nothing is taken from the client). Sections: Summary, Scenarios (the base first, then each scenario with its changes, cost and cost change, and why it was not compared), Mixes, Ingredient changes, Nutrients and Notes.
 Nothing is recorded by any of the three. Rules in FORMULATION_METHODOLOGY.md section 4e item 11.
 
-## 3. Auth (Phase 10B2: login core built in 10B2b; roles and user administration follow)
-Cookie session, three roles (`viewer`, `nutritionist`, `admin`) and an admin-only user and audit API. The reasons for each decision are in [AUTHENTICATION.md](AUTHENTICATION.md). Until 10B2c is finished no other endpoint asks for a login.
+## 3. Auth (Phase 10B2: login core 10B2b, role checks 10B2c; user administration follows)
+Cookie session, three roles (`viewer`, `nutritionist`, `admin`) and an admin-only user and audit API. The reasons for each decision are in [AUTHENTICATION.md](AUTHENTICATION.md). Since 10B2c every endpoint except `GET /health`, `GET /health/ready`, `GET /meta/version` and `POST /auth/login` needs a signed-in person, and most need a role (below).
 
 | Method | Path | Answers |
 |---|---|---|
@@ -172,4 +172,10 @@ Cookie session, three roles (`viewer`, `nutritionist`, `admin`) and an admin-onl
 | GET | `/auth/me` | **200** the signed-in person; **401** `NOT_AUTHENTICATED` when there is no valid session. |
 | POST | `/auth/change-password` | Body `{"current_password", "new_password"}`. **204**, and every other session of the person is ended. **422** with `details[].field` of `current_password` (wrong; counts towards the lock) or `new_password` (rule broken); **423** while locked; 401 when not signed in. |
 
-New error codes: `NOT_AUTHENTICATED` (401), `ACCOUNT_LOCKED` (423), `TOO_MANY_ATTEMPTS` (429). The envelope is unchanged. The first administrator is made with `python -m app.cli create-admin`; there is no endpoint for it and no default account.
+New error codes: `NOT_AUTHENTICATED` (401), `FORBIDDEN` (403, the role is too low), `PASSWORD_CHANGE_REQUIRED` (403, a temporary password must be changed first), `CLIENT_HEADER_MISSING` (403), `ACCOUNT_LOCKED` (423), `TOO_MANY_ATTEMPTS` (429). The envelope is unchanged. The first administrator is made with `python -m app.cli create-admin`; there is no endpoint for it and no default account.
+
+### 3a. Access rules (10B2c)
+- **Client header.** Every request other than GET, HEAD and OPTIONS (including `POST /auth/login`) must send `X-FeedForm-Client: 1`, otherwise **403** `CLIENT_HEADER_MISSING`. It is checked before the sign-in. A browser adds a custom header to a cross-site request only if the CORS list allows it, which is what stops cross-site forgery. CORS now allows this header and credentials for the origins in `CORS_ORIGINS` (never `*`; the setting refuses it).
+- **Roles.** `viewer`: every GET, and the calculators that store nothing: `POST /calculations/*`, `/comparisons` (and `/export`), `/sensitivity-analyses` (and `/export`). `nutritionist`: everything else that creates, changes or deletes data, including `POST /optimisations` and `/optimisations/{id}/save`, CSV import, price, supplier, ingredient, nutrient-value, specification, data-source and formulation changes, and approving or archiving a specification. `admin`: also `PATCH /settings` (users and the audit API follow in 10B2d). A role includes those before it. **401** `NOT_AUTHENTICATED` with no valid session; **403** `FORBIDDEN` when the role is too low.
+- **Temporary password.** While `must_change_password` is true every route except `GET /auth/me`, `POST /auth/change-password` and `POST /auth/logout` answers **403** `PASSWORD_CHANGE_REQUIRED`.
+- A body that is not valid JSON is refused with 422 before the sign-in is looked at; nothing is read or changed by it.

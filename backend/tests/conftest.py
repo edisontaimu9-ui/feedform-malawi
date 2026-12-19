@@ -1,5 +1,6 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -77,12 +78,55 @@ def session(engine: Engine) -> Iterator[Session]:
         connection.close()
 
 
-@pytest.fixture
-def client(session: Session) -> Iterator[TestClient]:
+def _app_client(session: Session) -> Iterator[TestClient]:
     from app.db.session import get_db
     from app.main import app
 
     app.dependency_overrides[get_db] = lambda: session
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def anon_client(session: Session) -> Iterator[TestClient]:
+    """Nobody signed in and no client header: what a stranger's browser sends."""
+    yield from _app_client(session)
+
+
+@pytest.fixture
+def client(session: Session) -> Iterator[TestClient]:
+    """An administrator who is signed in and sends the client header on every request.
+
+    Since 10B2c every route asks for a login, so the many tests of what the routes *do* use
+    this. An administrator may do everything, so they see the behaviour the routes had before.
+    The tests of who may do what use `anon_client` and `client_for_role`.
+    """
+    from tests.auth_helpers import CLIENT_HEADERS, make_user, sign_in
+
+    for test_client in _app_client(session):
+        make_user(session, "test.admin", role="admin")
+        assert sign_in(test_client, "test.admin").status_code == 200
+        test_client.headers.update(CLIENT_HEADERS)
+        yield test_client
+
+
+@pytest.fixture
+def client_for_role(session: Session) -> Iterator[Callable[[str], TestClient]]:
+    """`client_for_role("viewer")` is a client signed in as a new person with that role."""
+    from app.db.session import get_db
+    from app.main import app
+    from tests.auth_helpers import CLIENT_HEADERS, make_user, sign_in
+
+    app.dependency_overrides[get_db] = lambda: session
+    with ExitStack() as stack:
+
+        def make(role: str) -> TestClient:
+            test_client = stack.enter_context(TestClient(app, raise_server_exceptions=False))
+            make_user(session, f"test.{role}", role=role)
+            assert sign_in(test_client, f"test.{role}").status_code == 200
+            test_client.headers.update(CLIENT_HEADERS)
+            return test_client
+
+        yield make
     app.dependency_overrides.clear()

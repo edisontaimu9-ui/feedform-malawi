@@ -47,6 +47,15 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL must be a PostgreSQL URL")
         return value
 
+    @field_validator("cors_origins")
+    @classmethod
+    def _refuse_any_origin(cls, value: str) -> str:
+        """The API sends cookies to a development server on another origin (10B2c), which is only
+        safe with an explicit list. A wildcard would let any website use a signed-in person."""
+        if "*" in value:
+            raise ValueError("CORS_ORIGINS must list origins explicitly; '*' is not allowed")
+        return value
+
     @model_validator(mode="after")
     def _reject_placeholder_secrets_in_production(self) -> "Settings":
         if self.app_env == "production" and _PLACEHOLDER_PASSWORD in self.database_url:

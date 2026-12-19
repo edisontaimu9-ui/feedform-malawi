@@ -12,6 +12,8 @@ from app.services import auth_service
 from tests.factories import API
 
 PASSWORD = "correct horse battery"
+# Every request that changes data must carry this (design decision 2 in AUTHENTICATION.md).
+CLIENT_HEADERS = {"X-FeedForm-Client": "1"}
 
 
 def make_user(
@@ -37,7 +39,11 @@ def make_user(
 
 
 def sign_in(client: TestClient, username: str = "amina", password: str = PASSWORD) -> Response:
-    return client.post(f"{API}/auth/login", json={"username": username, "password": password})
+    return client.post(
+        f"{API}/auth/login",
+        json={"username": username, "password": password},
+        headers=CLIENT_HEADERS,
+    )
 
 
 def audit(session: Session, event: str | None = None) -> list[dict[str, Any]]:

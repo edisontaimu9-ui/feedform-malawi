@@ -13,7 +13,7 @@ from app.core import passwords
 from app.core.config import get_settings
 from app.main import app
 from app.services import auth_service
-from tests.auth_helpers import PASSWORD, audit, make_user, sign_in
+from tests.auth_helpers import CLIENT_HEADERS, PASSWORD, audit, make_user, sign_in
 from tests.factories import API
 
 ME = f"{API}/auth/me"
@@ -26,6 +26,15 @@ class Clock:
 
     def advance(self, **kwargs: float) -> None:
         self.now += timedelta(**kwargs)
+
+
+@pytest.fixture
+def client(anon_client: TestClient) -> TestClient:
+    """These tests are about signing in, so nobody starts out signed in. The client header that
+    every request which changes data needs is always sent; its absence is tested in
+    test_access_10b2c.py."""
+    anon_client.headers.update(CLIENT_HEADERS)
+    return anon_client
 
 
 @pytest.fixture

@@ -1,13 +1,14 @@
 """The audit trail (Phase 10B2b): who did what, and when. Rows are only ever inserted."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.db.models.auth import AuditEvent
 
-# Event names written by the login code. 10B2c adds one per successful change to data.
+# Event names. The login code writes the first seven; DATA_CHANGED is written once per
+# successful change to data (10B2c).
 LOGIN = "login"
 LOGIN_FAILED = "login_failed"
 ACCOUNT_LOCKED = "account_locked"
@@ -15,6 +16,7 @@ LOGOUT = "logout"
 PASSWORD_CHANGED = "password_changed"
 PASSWORD_CHANGE_FAILED = "password_change_failed"
 USER_CREATED = "user_created"
+DATA_CHANGED = "data_changed"
 
 
 def record(
@@ -46,3 +48,32 @@ def record(
             detail=detail,
         )
     )
+
+
+def record_data_change(
+    session: Session,
+    *,
+    user_id: int,
+    username: str,
+    method: str,
+    path: str,
+    status_code: int,
+    route: str | None,
+    ip_address: str | None,
+    request_id: str | None,
+) -> None:
+    """One event for a successful change to data, committed on its own."""
+    record(
+        session,
+        DATA_CHANGED,
+        now=datetime.now(UTC),
+        user_id=user_id,
+        username=username,
+        ip_address=ip_address,
+        request_id=request_id,
+        method=method,
+        path=path,
+        status_code=status_code,
+        detail=None if route is None else {"route": route},
+    )
+    session.commit()

@@ -59,6 +59,14 @@ class ForbiddenError(AppError):
     code = "FORBIDDEN"
 
 
+class PasswordChangeRequiredError(ForbiddenError):
+    code = "PASSWORD_CHANGE_REQUIRED"
+
+
+class ClientHeaderMissingError(ForbiddenError):
+    code = "CLIENT_HEADER_MISSING"
+
+
 class AccountLockedError(AppError):
     status_code = 423
     code = "ACCOUNT_LOCKED"
