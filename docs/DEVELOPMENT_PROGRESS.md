@@ -289,3 +289,21 @@ While a file is being prepared the buttons are disabled and one says "Preparing�
 - Not verified: Docker; GitHub CI after 9B to 9G; the look of the PDF, the workbooks and the new download cards in a real viewer, browser or phone (text extraction and openpyxl read-back only); no report has been checked against real ingredient data or a reviewed breed specification.
 - Before real use: as for Phases 7 and 8. A report only restates what was entered, so prices, nutrient values and the specification must be entered, sourced and reviewed first; the PDF carries the safety notice and is not a substitute for professional review.
 - Recommended next: Phase 10, quality assurance, security, performance and deployment documentation (AGENT.md section 6).
+
+## Phase 10 — Quality assurance and deployment: IN PROGRESS
+
+Steps: 10A baseline · 10B security review · 10C mathematical validation · 10D database and integration · 10E browser and responsive tests · 10F performance · 10G deployment documentation · 10H phase report.
+
+**10A delivered (baseline, no code changes):** the whole project was cloned fresh, installed and run from nothing in a clean container (Python 3.12.3, Node 22, PostgreSQL 16.13 from apt) to learn what is really true before changing anything.
+- Backend: 810 passed, 1 warning, about 53 s; 100% line coverage of `app/` (5,324 statements); `ruff check`, `ruff format --check` (134 files), `mypy app tests` (133 files, strict) clean; `pip-audit` on `requirements.txt`: no known vulnerabilities.
+- Frontend: `npm ci`, typecheck, 120 tests in 14 files, production build (about 383 kB JS, 114 kB gzip) all pass; `npm audit`: 0 vulnerabilities.
+- The numbers match the Phase 9 report, so nothing has drifted since it was written.
+- Findings (nothing broken; to handle in the step named):
+  - Docker is not available here, so the images and `docker-compose.yml` are still unbuilt (10G).
+  - The GitHub Actions workflow could not be run here. Read against what was run: its backend commands (`ruff`, `ruff format --check`, `mypy app tests`, `pytest --cov=app`) and frontend commands (`npm ci`, typecheck, test, build) are the ones that pass here (10G).
+  - Test warning: Starlette says that using `httpx` with its test client is deprecated and suggests `httpx2`. Harmless today; would break the tests if a later Starlette removes it (10G, decide whether to change).
+  - The status lines at the top of `docs/API.md`, `ARCHITECTURE.md`, `DATABASE.md`, `TESTING.md` and `FORMULATION_METHODOLOGY.md` still describe Phases 0 to 3 and say later work is design only. They are out of date (10G).
+  - `README.md` said Phase 9 was in progress; corrected in this step.
+- Not verified: Docker, the CI runner, a real browser (10E and 10G).
+- Environment note: tests need `TEST_DATABASE_URL` to name a database ending in `_test`; here `feedform_test` on a local PostgreSQL 16.
+

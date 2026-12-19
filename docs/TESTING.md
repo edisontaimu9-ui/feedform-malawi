@@ -100,3 +100,15 @@ About 260 awkward requests were tried by hand against the Phase 9 routes (see DE
 
 ## Price history (Phase 8A)
 `frontend/tests/prices.test.tsx` (3): periods by date, past prices and changes, fixing a mistake. One backend test covers reopening a price on delete. Totals: 530 backend, 76 frontend.
+
+## Baseline (Phase 10A)
+Run from a fresh clone in a clean container, nothing cached: backend 810 passed in about 53 s (PostgreSQL 16.13, 100% line coverage of `app/`), ruff, format and `mypy app tests` clean, `pip-audit` clean; frontend 120 passed in 14 files, typecheck and build clean, `npm audit` 0 findings. One warning: Starlette marks `httpx` as deprecated for its test client. Docker, the GitHub Actions runner and a real browser were not available.
+
+To reproduce:
+```
+createdb feedform_test   # any PostgreSQL 16 whose database name ends in _test
+export TEST_DATABASE_URL=postgresql+psycopg://USER:PASSWORD@localhost:5432/feedform_test
+cd backend && pip install -r requirements-dev.txt && ruff check . && ruff format --check . && mypy app tests && pytest --cov=app
+cd ../frontend && npm ci && npm run typecheck && npm test && npm run build
+```
+
