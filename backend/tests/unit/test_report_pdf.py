@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from pypdf import PdfReader
 
-from app.services.report_pdf import _line, _num, render_pdf
+from app.services.report_pdf import _clip, _line, _num, _short_list, render_pdf
 from tests.report_docs import DOC, ingredient, make_doc, nutrient, sourced
 
 
@@ -352,3 +352,99 @@ def test_unsupported_structures_do_not_break_rendering() -> None:
     doc: dict[str, Any] = {**DOC, "ingredients": [], "nutrients": [], "ingredient_sources": []}
     out = text(render_pdf(make_doc(**doc)))
     assert "Ingredients" in out and "Total" in out
+
+
+# ---- a long list of names must never break the layout (9G) ----
+
+LONG = [
+    f"Ingredient {i:02d} " + "name " * 28 for i in range(60)
+]  # 60 names of about 150 characters
+
+
+def _missing_everything(names: list[str]) -> dict[str, Any]:
+    return nutrient(
+        "ca",
+        status="missing_data",
+        status_label="Data missing",
+        missing_ingredients=names,
+        minimum="1",
+    )
+
+
+def test_a_long_list_of_missing_ingredients_is_shortened_not_a_crash() -> None:
+    doc = make_doc(nutrients=[_missing_everything(LONG)])
+    page = text(render_pdf(doc))  # used to raise LayoutError: the cell was taller than a page
+    assert "No value for: Ingredient 00" in page
+    assert "Ingredient 59" not in page
+    assert "more" in page and "listed in full in the CSV and Excel export" in page
+
+
+def test_the_shortened_list_counts_what_it_left_out() -> None:
+    page = text(render_pdf(make_doc(nutrients=[_missing_everything(LONG)])))
+    shown = sum(f"Ingredient {i:02d}" in page for i in range(60))
+    assert 1 <= shown < 60
+    assert f"and {60 - shown} more" in page
+
+
+def test_a_short_list_of_missing_ingredients_is_printed_in_full() -> None:
+    names = ["Test maize", "Test soya", "Test salt"]
+    page = text(render_pdf(make_doc(nutrients=[_missing_everything(names)])))
+    assert "No value for: Test maize, Test soya, Test salt" in page
+    assert " more" not in page
+
+
+def test_the_list_rule_cuts_names_and_counts_the_rest() -> None:
+    assert _short_list([]) == ""
+    assert _short_list(["Test maize", "Test soya"]) == "Test maize, Test soya"
+    assert _short_list(["y" * 150]) == "y" * 59 + "\u2026"  # one name is cut to 60 characters
+    assert _short_list(["y" * 60]) == "y" * 60  # exactly 60 is kept whole
+    out = _short_list(LONG)
+    assert len(out) < 700  # however many names, the cell stays small
+    shown = out.count("Ingredient ")
+    assert out.endswith(f"and {60 - shown} more (listed in full in the CSV and Excel export)")
+    # The first name is always shown, even when it alone is longer than the budget.
+    assert _short_list(["z" * 500, "second"]).startswith("z" * 59)
+
+
+def test_a_long_list_of_unpriced_ingredients_in_the_cost_note_still_renders() -> None:
+    cost = {
+        "status": "incomplete",
+        "total": None,
+        "per_kg": None,
+        "per_50kg": None,
+        "per_100kg": None,
+        "currency": "MWK",
+        "missing_price_ingredients": LONG,
+    }
+    doc = make_doc(cost=cost)
+    assert "The cost is incomplete" in text(render_pdf(doc))
+
+
+def _maximum_source(i: int) -> dict[str, Any]:
+    """A data source with every text field at the longest length the API accepts."""
+    return {
+        "id": i,
+        "source_type": "laboratory",
+        "source_type_label": "Laboratory analysis",
+        "title": "T" * 300,
+        "publisher": "P" * 200,
+        "publication_year": 2025,
+        "edition": "E" * 100,
+        "url": "https://example.org/" + "u" * 1980,
+        "lab_name": "L" * 200,
+        "sample_reference": "S" * 200,
+    }
+
+
+def test_a_source_with_every_field_at_its_longest_still_renders() -> None:
+    doc = make_doc(data_sources=[_maximum_source(11)])  # used to raise LayoutError (a 756 pt row)
+    page = text(render_pdf(doc))
+    assert "Data sources and verification status" in page
+    assert "laboratory: LLLL" in page
+
+
+def test_the_details_cell_clips_each_part_and_keeps_short_ones() -> None:
+    assert _clip("short", 10) == "short"
+    assert _clip("x" * 10, 10) == "x" * 10
+    assert _clip("x" * 11, 10) == "x" * 9 + "\u2026"
+    assert len(_clip("x" * 5000, 200)) == 200

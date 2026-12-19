@@ -28,6 +28,17 @@ from app.schemas.formulation import (
 from app.services import evaluation_service
 from app.services.usage import register_ingredient_usage
 
+_LABEL_LENGTH = 200  # the width of formulations.specification_name
+
+
+def _specification_label(name: str, version: str) -> str:
+    """The label saved with a formulation, like "Broiler starter (version 2)". A 150-character
+    name and a 40-character version make 201 characters, one more than the column holds, so a
+    long name is cut (with an ellipsis) and the version is always kept whole."""
+    suffix = f" (version {version})"
+    room = _LABEL_LENGTH - len(suffix)
+    return f"{name}{suffix}" if len(name) <= room else f"{name[: room - 1]}\u2026{suffix}"
+
 
 def _uses_of(session: Session, ingredient_id: int) -> int:
     return (
@@ -83,7 +94,7 @@ def _apply(
     spec = result.specification
     formulation.specification_id = spec.id if spec else None
     formulation.feeding_stage_id = spec.feeding_stage.id if spec else None
-    formulation.specification_name = f"{spec.name} (version {spec.version})" if spec else None
+    formulation.specification_name = _specification_label(spec.name, spec.version) if spec else None
     formulation.transport_included = any(i.price.transport_included for i in result.ingredients)
     formulation.total_cost = result.cost.total
     formulation.cost_per_kg = result.cost.per_kg

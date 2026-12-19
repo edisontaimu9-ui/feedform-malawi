@@ -398,3 +398,118 @@ describe("Sensitivity page downloads", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Download CSV" })).toBeEnabled());
   });
 });
+
+// ---- a new result must not inherit the last download's message (9G) ----
+
+describe("a new result starts with a clean download row", () => {
+  it("Optimiser: a second run does not show the first run's message", async () => {
+    let n = 6;
+    const calls = mockApi({
+      "GET /ingredients": () => page([ingredientItem(1, "Maize"), ingredientItem(2, "Soya")]),
+      "GET /nutrients": () => [nutrient("cp", "Crude protein")],
+      "GET /specifications": () =>
+        page([{ id: 5, name: "Broiler starter", version: "1", status: "approved", feeding_stage: { id: 1, code: "starter", name: "Starter" } }]),
+      "GET /optimisations": () => ({ items: [], total: 0, page: 1, page_size: 10 }),
+      "POST /optimisations": () => ({ ...run7, id: ++n }),
+      "GET /optimisations/7/export": file("feedform-run-7.csv"),
+      "GET /optimisations/8/export": () => apiError(404, "NOT_FOUND", "Optimisation run not found"),
+    });
+    routerApp("/optimiser");
+    await screen.findAllByRole("option", { name: "Maize" });
+    await screen.findByRole("option", { name: /Broiler starter/ });
+    await userEvent.selectOptions(screen.getByLabelText("Ingredient 1"), "1");
+    await userEvent.selectOptions(screen.getByLabelText(/^Nutritional specification/), "5");
+    await userEvent.click(screen.getByRole("button", { name: "Run optimiser" }));
+    await screen.findByRole("button", { name: "Download CSV" });
+    await download("CSV");
+    await screen.findByText("Downloaded feedform-run-7.csv.");
+    await userEvent.click(screen.getByRole("button", { name: "Run optimiser" }));
+    await waitFor(() => expect(only(calls, "POST", "/optimisations")).toHaveLength(2));
+    await screen.findByRole("button", { name: "Download CSV" });
+    expect(screen.queryByText("Downloaded feedform-run-7.csv.")).not.toBeInTheDocument();
+    // And an error belongs to the result it happened on.
+    await download("CSV");
+    await screen.findByRole("alert");
+    await userEvent.click(screen.getByRole("button", { name: "Run optimiser" }));
+    await waitFor(() => expect(only(calls, "POST", "/optimisations")).toHaveLength(3));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("What-if: a second analysis does not show the first one's message", async () => {
+    const calls = mockApi({
+      "GET /optimisations": () => ({ items: [{ id: 7, status: "optimal", batch_size_kg: 100, currency: "MWK", formulation_id: null, created_at: "2026-12-17T08:00:00Z" }], total: 1, page: 1, page_size: 50 }),
+      "GET /optimisations/7": () => run7,
+      "GET /ingredients": () => page([ingredientItem(1, "Maize"), ingredientItem(2, "Soya")]),
+      "GET /nutrients": () => [nutrient("cp", "Crude protein")],
+      "POST /sensitivity-analyses": () => ({
+        run_id: 7, price_date: "2026-12-01", currency: "MWK", include_transport: false, specification: null,
+        nutrients: [{ code: "cp", name: "Crude protein", unit: "pct" }],
+        base: { name: "Base", changes: [], warnings: [], result: optimalResult, comparison: null, not_compared_reason: null },
+        scenarios: [], warnings: [], notes: [], notice: "Not advice.",
+      }),
+      "POST /sensitivity-analyses/export": file("feedform-sensitivity.csv"),
+    });
+    routerApp("/sensitivity");
+    await screen.findByRole("option", { name: /Run 7/ });
+    await userEvent.selectOptions(screen.getByLabelText(/^Base run/), "7");
+    await screen.findByRole("checkbox", { name: /Soya unavailable/ });
+    await userEvent.type(screen.getByLabelText("Scenario name 1"), "Soya gone");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Soya unavailable/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Run analysis" }));
+    await screen.findByRole("button", { name: "Download CSV" });
+    await download("CSV");
+    await screen.findByText("Downloaded feedform-sensitivity.csv.");
+    await userEvent.click(screen.getByRole("button", { name: "Run analysis" }));
+    await waitFor(() => expect(only(calls, "POST", "/sensitivity-analyses")).toHaveLength(2));
+    await screen.findByRole("button", { name: "Download CSV" });
+    expect(screen.queryByText("Downloaded feedform-sensitivity.csv.")).not.toBeInTheDocument();
+  });
+
+  it("Formulation: opening another saved formulation does not show the first one's message", async () => {
+    const row = (id: number, name: string) => ({ id, name, batch_size_kg: 100, adequacy_status: "fails", currency: "MWK", total_cost: null, cost_per_kg: "710.00", updated_at: "2026-01-02T10:00:00Z" });
+    mockApi({
+      "GET /formulations": () => page([row(5, "Old mix"), row(6, "Newer mix")]),
+      "GET /formulations/5": () => ({ ...row(5, "Old mix"), ingredients: [{ ingredient_id: 1, name: "Maize", quantity_kg: 100 }], nutrients: [{ nutrient_code: "cp", minimum: 20, maximum: null }] }),
+      "GET /formulations/6": () => ({ ...row(6, "Newer mix"), ingredients: [{ ingredient_id: 1, name: "Maize", quantity_kg: 100 }], nutrients: [{ nutrient_code: "cp", minimum: 20, maximum: null }] }),
+      "GET /formulations/5/report.pdf": file("feedform-report-5.pdf", "application/pdf"),
+      "GET /ingredients": () => page([{ id: 1, name: "Maize" }]),
+      "GET /nutrients": () => [nutrient("cp", "Crude protein")],
+      "GET /specifications": () => page([]),
+    });
+    routerApp("/formulation");
+    await screen.findAllByRole("option", { name: "Maize" });
+    await userEvent.click(await screen.findByText("Saved formulations (2)"));
+    await userEvent.click(screen.getByRole("button", { name: "Open Old mix" }));
+    await screen.findByRole("button", { name: "Download PDF" });
+    await download("PDF");
+    await screen.findByText("Downloaded feedform-report-5.pdf.");
+    await userEvent.click(screen.getByRole("button", { name: "Open Newer mix" }));
+    await waitFor(() => expect(screen.queryByText("Downloaded feedform-report-5.pdf.")).not.toBeInTheDocument());
+  });
+
+  it("Compare: comparing again does not show the previous message", async () => {
+    const entry = (id: number) => ({
+      id, name: `Mix ${id}`, method: "manual", adequacy_status: "meets", specification_name: "Test spec", feeding_stage: "Starter",
+      batch_size_kg: 100, currency: "MWK", price_date: "2026-06-01", transport_included: false, total_cost: "71000.00",
+      cost_per_kg: "710.00", cost_per_50kg: "35500.00", cost_per_100kg: "71000.00", rank: id, difference_per_kg: "0.00", difference_pct: 0, issues: [],
+    });
+    const summary = (id: number) => ({ id, name: `Mix ${id}`, specification_id: 1, specification_name: "Test spec", feeding_stage: "Starter", batch_size_kg: 100, adequacy_status: "meets", currency: "MWK", total_cost: "71000.00", cost_per_kg: "710.00", updated_at: "2026-01-01T00:00:00Z" });
+    const calls = mockApi({
+      "GET /formulations": () => page([summary(1), summary(2)]),
+      "POST /comparisons": () => ({ formulations: [entry(1), entry(2)], cheapest_formulation_id: 1, ingredients: [], nutrients: [], notes: [], notice: "Saved figures only." }),
+      "POST /comparisons/export": file("feedform-comparison.csv"),
+    });
+    routerApp("/compare");
+    await screen.findByLabelText(/Mix 1/);
+    await userEvent.click(screen.getByLabelText(/Mix 1/));
+    await userEvent.click(screen.getByLabelText(/Mix 2/));
+    await userEvent.click(screen.getByRole("button", { name: "Compare" }));
+    await screen.findByRole("button", { name: "Download CSV" });
+    await download("CSV");
+    await screen.findByText("Downloaded feedform-comparison.csv.");
+    await userEvent.click(screen.getByRole("button", { name: "Compare" }));
+    await waitFor(() => expect(only(calls, "POST", "/comparisons")).toHaveLength(2));
+    await screen.findByRole("button", { name: "Download CSV" });
+    expect(screen.queryByText("Downloaded feedform-comparison.csv.")).not.toBeInTheDocument();
+  });
+});

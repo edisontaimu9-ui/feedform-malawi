@@ -142,7 +142,12 @@ export function SensitivityPage() {
   const ingredients = useApi(() => ingredientApi.list({ status: "active", sort: "name", page_size: 200 }));
   const nutrients = useApi(referenceApi.nutrients);
 
-  const [shown, setShown] = useState<{ data: SensitivityResponse; from: string; request: SensitivityRequest } | null>(null);
+  const [shown, setShown] = useState<{
+    data: SensitivityResponse;
+    from: string;
+    request: SensitivityRequest;
+    ticket: number;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const latest = useRef(0);
@@ -175,7 +180,7 @@ export function SensitivityPage() {
     try {
       const sent: SensitivityRequest = { run_id: Number(runId), scenarios: wanted };
       const data = await sensitivityApi.analyse(sent);
-      if (ticket === latest.current) setShown({ data, from: wantedText, request: sent });
+      if (ticket === latest.current) setShown({ data, from: wantedText, request: sent, ticket });
     } catch (err) {
       if (ticket === latest.current) setError(toApiError(err));
     } finally {
@@ -358,6 +363,7 @@ export function SensitivityPage() {
                 have changed in between.
               </p>
               <DownloadButtons
+                key={shown.ticket}
                 title="Download this analysis"
                 options={[
                   { label: "CSV", get: () => sensitivityApi.exportFile(shown.request, "csv") },

@@ -23,6 +23,7 @@ export function ComparePage() {
   const saved = useApi(formulationApi.list);
   const [chosen, setChosen] = useState<number[]>([]);
   const [result, setResult] = useState<FormulationComparison | null>(null);
+  const [resultKey, setResultKey] = useState(0);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const latest = useRef(0);
@@ -41,7 +42,10 @@ export function ComparePage() {
     setError(null);
     try {
       const out = await comparisonApi.compare(chosen);
-      if (mine === latest.current) setResult(out);
+      if (mine === latest.current) {
+        setResult(out);
+        setResultKey(mine);
+      }
     } catch (err) {
       if (mine === latest.current) setError(err instanceof ApiError ? err : new ApiError(0, "UNKNOWN_ERROR", "Unexpected error"));
     } finally {
@@ -78,7 +82,7 @@ export function ComparePage() {
         {chosen.length < 2 && <p className="muted">Choose at least two formulations.</p>}
       </section>
       <FormError error={error} />
-      {result && <CompareResult data={result} />}
+      {result && <CompareResult key={resultKey} data={result} />}
     </div>
   );
 }

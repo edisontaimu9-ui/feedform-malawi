@@ -293,6 +293,7 @@ export function OptimiserPage() {
               <h2>Download this run</h2>
               <p className="muted">The recorded run as it was solved, whatever its result.</p>
               <DownloadButtons
+                key={shown.run.id}
                 title="Download this run"
                 options={[
                   { label: "CSV", get: () => optimisationApi.exportFile(shown.run.id, "csv") },

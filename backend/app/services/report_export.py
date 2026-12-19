@@ -61,8 +61,10 @@ def _money(value: Decimal | None) -> Cell:
 
 
 def _plain(value: Decimal, places: int = 0) -> str:
-    """The number as stored: no exponent, no trailing zeros, at least `places` decimals."""
-    text = format(value.normalize(), "f")
+    """The number as stored: no exponent, no trailing zeros, at least `places` decimals.
+    A zero is always plain 0: a negative zero (for example a difference that rounds away) would
+    otherwise be written as -0."""
+    text = "0" if value == 0 else format(value.normalize(), "f")
     if places:
         whole, _, frac = text.partition(".")
         text = f"{whole}.{frac.ljust(places, '0')}"

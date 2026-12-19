@@ -150,6 +150,38 @@ def _table(
     return table
 
 
+# A table row that is taller than a page cannot be laid out, and ReportLab raises instead of
+# splitting it. A list of names in a narrow cell is capped so that this cannot happen, whatever
+# the number or length of the names. The CSV and Excel export list every name.
+_LIST_CHARS = 400
+_NAME_CHARS = 60
+_DETAIL_CHARS = 120
+_URL_CHARS = 200
+
+
+def _clip(text: str, limit: int) -> str:
+    """`text` cut to `limit` characters, with an ellipsis if anything was left out."""
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _short_list(names: Sequence[str]) -> str:
+    """The names joined for a table cell: each cut to 60 characters, as many as fit in about 400,
+    then "and N more" for the rest."""
+    shown: list[str] = []
+    used = 0
+    for name in names:
+        item = _clip(name, _NAME_CHARS)
+        if shown and used + len(item) > _LIST_CHARS:
+            break
+        shown.append(item)
+        used += len(item) + 2
+    text = ", ".join(shown)
+    rest = len(names) - len(shown)
+    if rest:
+        text += f" and {rest} more (listed in full in the CSV and Excel export)"
+    return text
+
+
 def _verification_basis(n: ReportNutrient) -> str:
     return n.lowest_verification_label or "-"
 
@@ -311,7 +343,7 @@ def _nutrients(doc: ReportDocument) -> list[Any]:
         plain = n.status in ("meets", "no_requirement")
         status = _line(n.status_label) if plain else f"<b>{_line(n.status_label)}</b>"
         if n.status == "missing_data" and n.missing_ingredients:
-            names = ", ".join(n.missing_ingredients)
+            names = _short_list(n.missing_ingredients)
             status += f"<br/><font size='7' color='#5f6c7b'>No value for: {_line(names)}</font>"
         rows.append(
             [
@@ -401,15 +433,17 @@ def _sources(doc: ReportDocument) -> list[Any]:
         [_p("Ref", _HEAD), _p("Source", _HEAD), _p("Type", _HEAD), _p("Details", _HEAD)]
     ]
     for s in doc.data_sources:
+        # Each part is clipped so that one source can never make a row taller than a page; the
+        # CSV and Excel export carry the full text and the full address.
         details = [
-            d
-            for d in (
-                s.publisher,
-                None if s.publication_year is None else str(s.publication_year),
-                s.edition and f"edition {s.edition}",
-                s.lab_name and f"laboratory: {s.lab_name}",
-                s.sample_reference and f"sample: {s.sample_reference}",
-                s.url,
+            _clip(d, limit)
+            for d, limit in (
+                (s.publisher, _DETAIL_CHARS),
+                (None if s.publication_year is None else str(s.publication_year), _DETAIL_CHARS),
+                (s.edition and f"edition {s.edition}", _DETAIL_CHARS),
+                (s.lab_name and f"laboratory: {s.lab_name}", _DETAIL_CHARS),
+                (s.sample_reference and f"sample: {s.sample_reference}", _DETAIL_CHARS),
+                (s.url, _URL_CHARS),
             )
             if d
         ]

@@ -302,6 +302,7 @@ export function FormulationPage() {
             The report is built from the saved version of this formulation. Save your changes first if you have edited it.
           </p>
           <DownloadButtons
+            key={opened.id}
             title="Download the report"
             options={[
               { label: "PDF", get: () => formulationApi.reportPdf(opened.id) },

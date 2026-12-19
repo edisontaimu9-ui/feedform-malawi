@@ -5,6 +5,7 @@ import io
 import time
 import zipfile
 from copy import deepcopy
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -471,6 +472,24 @@ def test_number_formatting_by_hand() -> None:
     assert plain(Decimal("1E+3")) == "1000"
     assert plain(Decimal("20.0")) == "20"
     assert plain(Decimal("0.00012")) == "0.00012"
+
+
+def test_a_negative_zero_is_written_as_zero() -> None:
+    plain = report_export._plain
+    for zero in ("-0", "-0.0", "-0E-7", "0", "0E-7"):
+        assert plain(Decimal(zero)) == "0"
+        assert plain(Decimal(zero), 2) == "0.00"
+    assert plain(Decimal("-0.0000001")) == "-0.0000001"  # a tiny real value keeps its sign
+
+
+def test_a_negative_zero_is_a_plain_zero_in_the_workbook_too() -> None:
+    tables = [report_export.Table("T", ["Change"], [[report_export.Num(Decimal("-0.00"), 2)]])]
+    sheet = openpyxl.load_workbook(
+        io.BytesIO(report_export.write_xlsx(tables, "t", datetime(2026, 1, 1)))
+    )["T"]
+    assert sheet["A2"].value == 0
+    assert not str(sheet["A2"].value).startswith("-")
+    assert report_export.write_csv(tables).splitlines()[2] == "0.00"
 
 
 def test_a_large_report_exports_in_both_formats() -> None:
