@@ -374,3 +374,14 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - Database: none. Dependencies: none added. Settings: none.
 - Follow-up (owner asked for the best option): the diagnosis explanation and the optimiser screen now add one sentence whenever a single-limit change is suggested: "These values are the exact limits. Quantities are made in whole grams, so a mix may need a little more room than shown." (`ROOM_NOTE` in `diagnosis.py`; `OptimiserResult.tsx`.) A margin on the suggested values was not added: it cannot guarantee a whole-gram mix (twice the rounding margin still failed in about 14% of cases) and would make every suggestion wrong in a different way. Tests: 1 new backend test, 1 frontend assertion (backend 1,236 passed, frontend 252 passed, 100% coverage).
 - Limitations: oracle sizes are small (2 to 5 ingredients, 1 to 2 limited nutrients); real formulations with many nutrient limits are covered by the engine's own exact re-check, not by the oracle.
+
+## Phase 10 — 10D: database and integration
+
+**10D delivered (tests and docs only; no application code, schema or dependency changed):**
+- Files: `backend/tests/integration/test_database_10d.py` (76 tests), `backend/tests/integration/test_integration_10d_api.py` (7 tests); docs `TESTING.md`.
+- Tests: 83 new (backend 1,319 passed, 100% line coverage of `app/`; frontend 252 unchanged). Five deliberate faults in the migrations were each caught (see `docs/TESTING.md`).
+- Checked: the constraints and delete behaviour of formulations, specifications and optimisation runs directly in SQL; the migration chain walked one revision at a time down and up; and, with every request on its own committed session, that a saved formulation is read back identically by another client, its report matches it, a rejected save leaves no rows behind, a deleted formulation keeps its run, a deleted supplier keeps its saved name, and paging shows each record once.
+- Found by the tests (nothing wrong today): **eleven foreign keys have no index.** Nine point at small fixed reference tables (no real cost). Two point at tables that can grow: `formulation_ingredients.supplier_id` and `ingredient_nutrient_values.data_source_id`; deleting a supplier or data source scans those tables. **Owner decision:** add the two indexes in a new migration (recommended, small and safe), or leave as is. The test lists the eleven so a new one cannot appear unnoticed.
+- Database: none. Dependencies: none added. Settings: none.
+- Limitations: test-sized data only (10F); no concurrent writers; Docker and the CI runner still unverified (10G).
+- Recommended next: 10E, browser and responsive tests.
