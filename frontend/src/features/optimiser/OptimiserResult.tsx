@@ -241,6 +241,12 @@ function Diagnosed({ diagnosis, run, withUnit, nameOf }: Omit<Helpers, "run"> & 
               </li>
             ))}
           </ul>
+          {diagnosis.conflict.some((c) => c.relaxed_to !== null) && (
+            <p className="muted">
+              These values are the exact limits. Quantities are made in whole grams, so a mix may
+              need a little more room than shown.
+            </p>
+          )}
         </>
       )}
     </section>

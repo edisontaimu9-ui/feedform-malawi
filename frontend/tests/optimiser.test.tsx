@@ -250,6 +250,8 @@ describe("Optimiser page", () => {
     expect(within(why).getByText(/Changing it to 24 % would allow a mix/)).toBeInTheDocument();
     expect(within(why).getByText(/the maximum inclusion of Soya \(10 kg\)/)).toBeInTheDocument();
     expect(within(why).getByText("Changing this alone is not enough.")).toBeInTheDocument();
+    // The suggested value is the exact boundary, and the screen says so.
+    expect(within(why).getByText(/need a little more room than shown/)).toBeInTheDocument();
     // Never offered for saving.
     expect(screen.queryByRole("button", { name: "Save as formulation" })).not.toBeInTheDocument();
   });

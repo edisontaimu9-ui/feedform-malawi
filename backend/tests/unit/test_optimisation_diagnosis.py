@@ -458,3 +458,14 @@ def test_random_problems_conflict_is_irreducible_and_suggestions_work() -> None:
                 )
             assert optimise_least_cost(100, new_mix, new_targets).status != "infeasible"
     assert infeasible >= 100 and suggestions >= 100
+
+
+def test_a_suggested_change_comes_with_the_whole_gram_note() -> None:
+    from app.domain.optimisation.diagnosis import ROOM_NOTE
+
+    mix = [ing("maize", "500", cp="9"), ing("soya", "1200", cp="44")]
+    d = diagnose_run(100, mix, {"cp": Target(minimum=D(50))})
+    assert any(c.relaxed_to is not None for c in d.conflict)
+    assert d.explanation[-1] == ROOM_NOTE
+
+    assert "whole grams" in ROOM_NOTE and "more room" in ROOM_NOTE

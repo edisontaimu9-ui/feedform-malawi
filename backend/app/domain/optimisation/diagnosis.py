@@ -53,6 +53,11 @@ BatchProblem = Literal["minimums_exceed_batch", "cannot_fill_batch"]
 GRAM = Decimal("0.001")
 _NUTRIENT_STEP = Decimal("0.0001")
 _HUNDRED = Decimal(100)
+# Shown whenever a single-limit change is suggested: the value is the exact boundary.
+ROOM_NOTE = (
+    "These values are the exact limits. Quantities are made in whole grams, so a mix may "
+    "need a little more room than shown."
+)
 # A limit is outside the reachable range if it is beyond it by more than this (relative to
 # max(1, |limit|)); the solver's own feasibility tolerance is of this size.
 _REACH_TOLERANCE = Decimal("1e-7")
@@ -464,6 +469,8 @@ def _explain(
                 "Changing any one of these limits is not enough on its own: other limits "
                 "are also in the way."
             )
+        else:
+            lines.append(ROOM_NOTE)
     return tuple(lines)
 
 

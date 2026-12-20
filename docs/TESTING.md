@@ -162,7 +162,7 @@ Backend 1,201 passed (8 new), 100% line coverage of `app/`; ruff, format and str
 
 ## Mathematical validation (Phase 10C)
 
-Backend 1,235 passed (34 new), 100% line coverage of `app/`; ruff, format and strict `mypy app tests` clean. No application code changed.
+Backend 1,236 passed (35 new), 100% line coverage of `app/`; frontend 252 passed; ruff, format and strict `mypy app tests` clean. The validation tests changed no application code; the follow-up below added one explanation sentence.
 
 **Method.** `tests/unit/test_math_validation_10c.py` holds an oracle written only with `fractions.Fraction`: exact weighted averages and costs, and an exact linear-programming solver that enumerates every vertex of the feasible region (the optimum of a bounded linear programme is at a vertex). The engines' own solver (HiGHS, floating point) is not used by the oracle. 400 seeded random problems (2 to 5 ingredients, protein and energy limits, inclusion limits, available quantities) are solved by both.
 
@@ -174,6 +174,6 @@ Backend 1,235 passed (34 new), 100% line coverage of `app/`; ruff, format and st
 
 **Mutation checks.** Seven faults were put into the engines in turn and each made a test fail: 50 kg bag cost times 51, weighted average dividing by total plus 1, banker's rounding, cost maximised instead of minimised, a nutrient minimum loosened by 0.01, a diagnosis suggestion left unchanged, and an inclusive minimum made exclusive.
 
-**Finding (not a fault in a result).** A limit suggested by the diagnosis is the exact boundary, so the whole-gram optimiser may then answer `rounding_failed` or `solver_error` instead of `optimal` (about 45% of 183 followed suggestions; a margin of twice the optimiser's rounding margin still left 25 of 183). It never returns a wrong mix. Pinned by `test_following_a_suggested_limit_never_gives_a_wrong_answer`; the decision is recorded in `DEVELOPMENT_PROGRESS.md`.
+**Finding (not a fault in a result).** A limit suggested by the diagnosis is the exact boundary, so the whole-gram optimiser may then answer `rounding_failed` or `solver_error` instead of `optimal` (about 45% of 183 followed suggestions; a margin of twice the optimiser's rounding margin still left 25 of 183). It never returns a wrong mix. Pinned by `test_following_a_suggested_limit_never_gives_a_wrong_answer`. Resolved by wording: the explanation and the screen now say the values are exact limits and that whole grams may need a little more room (`test_a_suggested_change_comes_with_the_whole_gram_note`, and an assertion in `frontend/tests/optimiser.test.tsx`).
 
 **Not covered.** Problems with more than five ingredients or many nutrient limits (the oracle is exponential in size); the frontend's display of these numbers.
