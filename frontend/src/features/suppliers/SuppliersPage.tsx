@@ -8,6 +8,7 @@ import { Pagination } from "../../components/Pagination";
 import { StatusPill } from "../../components/StatusPill";
 import { useApi } from "../../hooks/useApi";
 import type { Supplier, SupplierInput } from "../../types/api";
+import { Can } from "../../components/Can";
 
 const PAGE_SIZE = 25;
 const clean = (s: string): string | null => (s.trim() === "" ? null : s.trim());
@@ -104,9 +105,11 @@ export function SuppliersPage() {
             ]}
           />
         </div>
-        <button className="btn btn-primary" type="button" onClick={() => setEditing("new")}>
-          Add supplier
-        </button>
+        <Can>
+          <button className="btn btn-primary" type="button" onClick={() => setEditing("new")}>
+            Add supplier
+          </button>
+        </Can>
       </section>
 
       {editing && (
@@ -139,6 +142,7 @@ export function SuppliersPage() {
                   <div className="muted">
                     {[s.district, s.phone, s.email].filter(Boolean).join(" · ") || "No contact details"}
                   </div>
+                  <Can>
                   <div className="row">
                     <button className="btn" type="button" onClick={() => setEditing(s)}>
                       Edit
@@ -159,6 +163,7 @@ export function SuppliersPage() {
                       onConfirm={() => run(() => supplierApi.remove(s.id))}
                     />
                   </div>
+                  </Can>
                 </li>
               ))}
             </ul>

@@ -9,6 +9,7 @@ import { useApi } from "../../hooks/useApi";
 import type { Availability, Price } from "../../types/api";
 import { formatMoney, todayLocal } from "../../utils/format";
 import { SupplierComparison } from "./SupplierComparison";
+import { Can } from "../../components/Can";
 
 function PriceForm(props: { ingredientId: number; onDone: () => void; onCancel: () => void }) {
   const suppliers = useApi(() => supplierApi.list({ status: "active", page_size: 200 }));
@@ -213,9 +214,11 @@ export function PricePanel(props: { ingredientId: number; active: boolean }) {
       <div className="card-head">
         <h2 id="prices-heading">Supplier prices</h2>
         {props.active && (
-          <button className="btn btn-primary" type="button" onClick={() => setAdding(true)}>
-            Add / update price
-          </button>
+          <Can>
+            <button className="btn btn-primary" type="button" onClick={() => setAdding(true)}>
+              Add / update price
+            </button>
+          </Can>
         )}
       </div>
       {adding && (
@@ -259,6 +262,7 @@ export function PricePanel(props: { ingredientId: number; active: boolean }) {
                   }}
                 />
               ) : (
+                <Can>
                 <div className="row">
                   <button type="button" className="btn" onClick={() => setEditing(p.id)}>
                     Fix mistake
@@ -282,6 +286,7 @@ export function PricePanel(props: { ingredientId: number; active: boolean }) {
                     }}
                   />
                 </div>
+                </Can>
               )}
             </li>
           );

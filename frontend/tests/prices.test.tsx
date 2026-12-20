@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PricePanel } from "../src/features/ingredients/PricePanel";
-import { mockApi } from "./helpers";
+import { mockApi, SignedInAs } from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -33,7 +33,11 @@ function show(extra: Parameters<typeof mockApi>[0] = {}) {
     "GET /currencies": () => [{ code: "MWK", name: "Kwacha", symbol: "MK", minor_units: 2 }],
     ...extra,
   });
-  render(<PricePanel ingredientId={7} active />);
+  render(
+    <SignedInAs>
+      <PricePanel ingredientId={7} active />
+    </SignedInAs>,
+  );
   return calls;
 }
 const item = (price: string) => screen.getByText(price).closest("li") as HTMLElement;

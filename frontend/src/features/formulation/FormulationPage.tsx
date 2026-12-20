@@ -9,6 +9,7 @@ import type { EvaluateRequest, EvaluateResult } from "../../types/api";
 import { basisLabel, unitLabel } from "../../utils/format";
 import { FormulationResult } from "./FormulationResult";
 import { SavedList } from "./SavedList";
+import { Can } from "../../components/Can";
 
 interface Line {
   key: number;
@@ -274,6 +275,7 @@ export function FormulationPage() {
         </button>
       </section>
 
+      <Can>
       <section className="card form" aria-label="Save">
         <h2>Save</h2>
         <TextField label="Formulation name" maxLength={150} value={name} onChange={setName} />
@@ -294,6 +296,7 @@ export function FormulationPage() {
           )}
         </div>
       </section>
+      </Can>
 
       {opened && (
         <section className="card" aria-label="Report">

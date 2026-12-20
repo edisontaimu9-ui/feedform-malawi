@@ -8,6 +8,7 @@ import { StatusPill } from "../../components/StatusPill";
 import type { IngredientDetail, Nutrient, NutrientEntry, NutrientValue } from "../../types/api";
 import { formatValue } from "../../utils/format";
 import { ValueForm } from "./ValueForm";
+import { Can } from "../../components/Can";
 
 const CORE_NOTE = "Missing data is never treated as zero.";
 
@@ -27,22 +28,24 @@ function ValueLine(props: {
       </div>
       <Provenance source={v.data_source} status={v.verification_status} date={v.analysis_date} />
       {v.notes && <div className="muted">{v.notes}</div>}
-      <div className="row">
-        {!props.selected && (
-          <button className="btn" type="button" onClick={() => props.run(() => ingredientApi.selectValue(props.ingredientId, v.id))}>
-            Use this value
+      <Can>
+        <div className="row">
+          {!props.selected && (
+            <button className="btn" type="button" onClick={() => props.run(() => ingredientApi.selectValue(props.ingredientId, v.id))}>
+              Use this value
+            </button>
+          )}
+          <button className="btn" type="button" onClick={() => props.onEdit(v)}>
+            Edit
           </button>
-        )}
-        <button className="btn" type="button" onClick={() => props.onEdit(v)}>
-          Edit
-        </button>
-        <ConfirmAction
-          label="Delete"
-          danger
-          prompt="Delete this value? This cannot be undone."
-          onConfirm={() => props.run(() => ingredientApi.deleteValue(props.ingredientId, v.id))}
-        />
-      </div>
+          <ConfirmAction
+            label="Delete"
+            danger
+            prompt="Delete this value? This cannot be undone."
+            onConfirm={() => props.run(() => ingredientApi.deleteValue(props.ingredientId, v.id))}
+          />
+        </div>
+      </Can>
     </div>
   );
 }
@@ -73,9 +76,11 @@ export function NutrientTable(props: {
     <section className="card" aria-labelledby="nutrients-heading">
       <div className="card-head">
         <h2 id="nutrients-heading">Nutrient values</h2>
-        <button className="btn btn-primary" type="button" onClick={() => setForm({})}>
-          Add value
-        </button>
+        <Can>
+          <button className="btn btn-primary" type="button" onClick={() => setForm({})}>
+            Add value
+          </button>
+        </Can>
       </div>
       {!detail.core_complete && (
         <div className="notice" role="status">
@@ -104,9 +109,11 @@ export function NutrientTable(props: {
           <li key={entry.nutrient.code} data-testid={`nutrient-${entry.nutrient.code}`}>
             <div className="card-head">
               <strong>{entry.nutrient.name}</strong>
-              <button className="btn" type="button" onClick={() => setForm({ code: entry.nutrient.code })}>
-                Add value
-              </button>
+              <Can>
+                <button className="btn" type="button" onClick={() => setForm({ code: entry.nutrient.code })}>
+                  Add value
+                </button>
+              </Can>
             </div>
             {entry.status === "missing" && (
               <div>

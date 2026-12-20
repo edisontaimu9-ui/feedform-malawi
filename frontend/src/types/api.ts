@@ -642,3 +642,71 @@ export interface SensitivityResponse {
   notes: string[];
   notice: string;
 }
+
+// ---------------------------------------------------------------- login, users and audit (10B2e)
+
+export type Role = "viewer" | "nutritionist" | "admin";
+
+/** The signed-in person (`/auth/me`, `/auth/login`). */
+export interface AuthUser {
+  id: number;
+  username: string;
+  display_name: string;
+  role: Role;
+  must_change_password: boolean;
+}
+
+/** One account as an administrator sees it. */
+export interface UserRecord {
+  id: number;
+  username: string;
+  display_name: string;
+  role: Role;
+  is_active: boolean;
+  must_change_password: boolean;
+  is_locked: boolean;
+  locked_until: string | null;
+  last_login_at: string | null;
+  password_changed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserCreate {
+  username: string;
+  display_name: string;
+  role: Role;
+  password: string;
+}
+
+export interface UserUpdate {
+  display_name?: string;
+  role?: Role;
+  is_active?: boolean;
+}
+
+/** One sign-in of a person. The server never sends the token. */
+export interface UserSession {
+  id: number;
+  created_at: string;
+  last_seen_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  user_agent: string | null;
+  ip_address: string | null;
+  is_active: boolean;
+}
+
+export interface AuditEvent {
+  id: number;
+  created_at: string;
+  user_id: number | null;
+  username: string | null;
+  event: string;
+  method: string | null;
+  path: string | null;
+  status_code: number | null;
+  request_id: string | null;
+  ip_address: string | null;
+  detail: Record<string, unknown> | null;
+}

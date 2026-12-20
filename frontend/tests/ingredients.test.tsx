@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import { apiError, category, mockApi, nutrient, source } from "./helpers";
+import { apiError, category, mockApi, nutrient, source, SignedInAs } from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,7 +25,7 @@ const summary = (over: Record<string, unknown> = {}) => ({
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <App />
+      <SignedInAs><App /></SignedInAs>
     </MemoryRouter>,
   );
 }

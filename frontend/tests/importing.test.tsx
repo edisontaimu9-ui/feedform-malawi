@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import { mockApi } from "./helpers";
+import { mockApi, SignedInAs } from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,7 +25,7 @@ const result = (over: Record<string, unknown> = {}) => ({
 async function pickFile(text: string) {
   render(
     <MemoryRouter initialEntries={["/ingredients/import"]}>
-      <App />
+      <SignedInAs><App /></SignedInAs>
     </MemoryRouter>,
   );
   const input = await screen.findByLabelText(/CSV file/);

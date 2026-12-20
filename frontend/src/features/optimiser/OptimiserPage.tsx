@@ -10,6 +10,7 @@ import { useApi } from "../../hooks/useApi";
 import type { OptimiseRequest, RunDetail } from "../../types/api";
 import { unitLabel } from "../../utils/format";
 import { OptimiserResult } from "./OptimiserResult";
+import { useCanChange } from "../../auth/AuthContext";
 
 interface Line {
   key: number;
@@ -64,6 +65,7 @@ function toRequest(lines: Line[], batch: string, targets: TargetRow[], specId: s
 }
 
 export function OptimiserPage() {
+  const canChange = useCanChange();
   const nextKey = useRef(3);
   const blank = (): Line => ({ key: nextKey.current++, id: "", min: "", max: "", available: "" });
   const [lines, setLines] = useState<Line[]>(() => [blank(), blank(), blank()]);
@@ -274,11 +276,18 @@ export function OptimiserPage() {
       <section className="card form" aria-label="Run">
         {problem && <p className="muted">{problem}</p>}
         <FormError error={error} />
-        <div className="row">
-          <button type="button" className="btn btn-primary" disabled={!request || busy} onClick={run}>
-            {busy ? "Optimising…" : "Run optimiser"}
-          </button>
-        </div>
+        {canChange ? (
+          <div className="row">
+            <button type="button" className="btn btn-primary" disabled={!request || busy} onClick={run}>
+              {busy ? "Optimising…" : "Run optimiser"}
+            </button>
+          </div>
+        ) : (
+          <p className="notice" role="status">
+            Every optimiser run is recorded, so running it needs the Nutritionist role. You can still look at earlier runs
+            below, and use the calculators on the Pearson Square, Formulation, Compare and Sensitivity pages.
+          </p>
+        )}
       </section>
 
       <div aria-live="polite">
@@ -301,7 +310,7 @@ export function OptimiserPage() {
                 ]}
               />
             </section>
-            {shown.run.status === "optimal" && (
+            {shown.run.status === "optimal" && canChange && (
               <section className="card form" aria-label="Save">
                 <h2>Save</h2>
                 {shown.run.formulation_id !== null ? (

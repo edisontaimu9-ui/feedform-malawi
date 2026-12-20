@@ -1,4 +1,6 @@
 import type {
+  AuditEvent,
+  AuthUser,
   Category,
   Currency,
   DataSource,
@@ -33,6 +35,10 @@ import type {
   SpecificationSummary,
   Supplier,
   SupplierInput,
+  UserCreate,
+  UserRecord,
+  UserSession,
+  UserUpdate,
 } from "../types/api";
 import { api, qs, request, requestFile, requestText } from "./client";
 
@@ -169,4 +175,45 @@ export const sensitivityApi = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+};
+
+export const authApi = {
+  login: (username: string, password: string) => api.post<AuthUser>("/auth/login", { username, password }),
+  logout: () => api.post<void>("/auth/logout"),
+  me: () => api.get<AuthUser>("/auth/me"),
+  changePassword: (current_password: string, new_password: string) =>
+    api.post<void>("/auth/change-password", { current_password, new_password }),
+};
+
+export interface UserQuery {
+  q?: string;
+  role?: string;
+  status?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export const userApi = {
+  list: (query: UserQuery) => api.get<Page<UserRecord>>(`/users${qs({ ...query })}`),
+  get: (id: number) => api.get<UserRecord>(`/users/${id}`),
+  create: (data: UserCreate) => api.post<UserRecord>("/users", data),
+  update: (id: number, data: UserUpdate) => api.patch<UserRecord>(`/users/${id}`, data),
+  resetPassword: (id: number, password: string) =>
+    api.post<UserRecord>(`/users/${id}/reset-password`, { password }),
+  unlock: (id: number) => api.post<UserRecord>(`/users/${id}/unlock`),
+  sessions: (id: number) => api.get<UserSession[]>(`/users/${id}/sessions`),
+  endSessions: (id: number) => api.delete(`/users/${id}/sessions`),
+};
+
+export interface AuditQuery {
+  user_id?: string;
+  event?: string;
+  date_from?: string;
+  date_to?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export const auditApi = {
+  list: (query: AuditQuery) => api.get<Page<AuditEvent>>(`/audit-events${qs({ ...query })}`),
 };

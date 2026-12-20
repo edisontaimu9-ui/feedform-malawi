@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import { apiError, mockApi, nutrient, type Handler } from "./helpers";
+import { apiError, mockApi, nutrient, type Handler, SignedInAs } from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -38,7 +38,7 @@ function open(evaluate: Handler, extra: Record<string, Handler> = {}) {
   });
   render(
     <MemoryRouter initialEntries={["/formulation"]}>
-      <App />
+      <SignedInAs><App /></SignedInAs>
     </MemoryRouter>,
   );
   return calls;

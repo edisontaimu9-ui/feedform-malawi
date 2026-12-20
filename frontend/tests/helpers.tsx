@@ -68,3 +68,41 @@ export const source = (over: Record<string, unknown> = {}) => ({
   notes: null,
   ...over,
 });
+
+// ------------------------------------------------------------------ signed-in person (10B2e)
+
+import type { ReactNode } from "react";
+import { AuthContext, type AuthValue } from "../src/auth/AuthContext";
+import { hasRole } from "../src/auth/roles";
+import type { AuthUser, Role } from "../src/types/api";
+
+export const person = (role: Role, over: Partial<AuthUser> = {}): AuthUser => ({
+  id: 1,
+  username: `test.${role}`,
+  display_name: `Test ${role}`,
+  role,
+  must_change_password: false,
+  ...over,
+});
+
+/** A signed-in person for a test that renders a screen directly (no server, no cookie). */
+export function authValue(role: Role, over: Partial<AuthValue> = {}): AuthValue {
+  const user = person(role);
+  return {
+    status: "signed_in",
+    user,
+    notice: null,
+    error: null,
+    signIn: async () => undefined,
+    signOut: async () => undefined,
+    changePassword: async () => undefined,
+    retry: () => undefined,
+    can: (minimum) => hasRole(role, minimum),
+    ...over,
+  };
+}
+
+/** Most tests are about what a screen does, so they run as an administrator, who may do everything. */
+export function SignedInAs({ role = "admin", children }: { role?: Role; children: ReactNode }) {
+  return <AuthContext.Provider value={authValue(role)}>{children}</AuthContext.Provider>;
+}

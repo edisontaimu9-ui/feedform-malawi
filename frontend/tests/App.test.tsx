@@ -2,11 +2,12 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
+import { SignedInAs } from "./helpers";
 
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <App />
+      <SignedInAs><App /></SignedInAs>
     </MemoryRouter>,
   );
 }

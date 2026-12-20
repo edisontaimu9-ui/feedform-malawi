@@ -9,6 +9,7 @@ import { useApi } from "../../hooks/useApi";
 import { IngredientForm } from "./IngredientForm";
 import { NutrientTable } from "./NutrientTable";
 import { PricePanel } from "./PricePanel";
+import { Can } from "../../components/Can";
 
 export function IngredientPage() {
   const id = Number(useParams().id);
@@ -58,9 +59,11 @@ export function IngredientPage() {
         <div className="card-head">
           <h2 id="overview-heading">Overview</h2>
           {!editing && (
-            <button className="btn" type="button" onClick={() => setEditing(true)}>
-              Edit
-            </button>
+            <Can>
+              <button className="btn" type="button" onClick={() => setEditing(true)}>
+                Edit
+              </button>
+            </Can>
           )}
         </div>
         {editing ? (
@@ -116,6 +119,7 @@ export function IngredientPage() {
       <NutrientTable detail={d} allNutrients={nutrients.data ?? []} onChanged={detail.reload} />
       <PricePanel ingredientId={d.id} active={d.is_active} />
 
+      <Can>
       <section className="card" aria-labelledby="manage-heading">
         <h2 id="manage-heading">Manage</h2>
         <FormError error={error} />
@@ -150,6 +154,7 @@ export function IngredientPage() {
           />
         </div>
       </section>
+      </Can>
     </>
   );
 }

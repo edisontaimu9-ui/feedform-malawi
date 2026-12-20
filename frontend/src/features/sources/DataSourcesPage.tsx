@@ -9,6 +9,7 @@ import { useApi } from "../../hooks/useApi";
 import type { DataSource } from "../../types/api";
 import { SOURCE_TYPE_LABELS } from "../../utils/format";
 import { SourceForm } from "./SourceForm";
+import { Can } from "../../components/Can";
 
 const PAGE_SIZE = 25;
 
@@ -51,9 +52,11 @@ export function DataSourcesPage() {
             options={Object.entries(SOURCE_TYPE_LABELS).map(([value, label]) => ({ value, label }))}
           />
         </div>
-        <button className="btn btn-primary" type="button" onClick={() => setEditing("new")}>
-          Add data source
-        </button>
+        <Can>
+          <button className="btn btn-primary" type="button" onClick={() => setEditing("new")}>
+            Add data source
+          </button>
+        </Can>
       </section>
 
       {editing && (
@@ -90,6 +93,7 @@ export function DataSourcesPage() {
                     {s.publication_year ? ` · ${s.publication_year}` : ""}
                     {s.lab_name ? ` · ${s.lab_name}` : ""}
                   </div>
+                  <Can>
                   <div className="row">
                     <button className="btn" type="button" onClick={() => setEditing(s)}>
                       Edit
@@ -101,6 +105,7 @@ export function DataSourcesPage() {
                       onConfirm={() => run(() => sourceApi.remove(s.id))}
                     />
                   </div>
+                  </Can>
                 </li>
               ))}
             </ul>

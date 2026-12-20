@@ -7,6 +7,8 @@ import { StatusPill } from "../../components/StatusPill";
 import { useApi } from "../../hooks/useApi";
 import type { Requirement, RequirementInput, SpecStatus, SpecificationDetail } from "../../types/api";
 import { basisLabel, unitLabel } from "../../utils/format";
+import { useCanChange } from "../../auth/AuthContext";
+import { Can } from "../../components/Can";
 
 export const STATUS_TONE: Record<SpecStatus, "ok" | "warn" | "muted"> = {
   approved: "ok",
@@ -56,6 +58,8 @@ function DetailsForm(props: { spec: SpecificationDetail; onSaved: () => void; di
         }
       }}
     >
+      {/* A person who may only look gets the fields greyed out, not a form that cannot be saved. */}
+      <fieldset className="bare" disabled={props.disabled}>
       <TextField label="Name" required maxLength={150} value={name} onChange={setName} />
       <TextField label="Version" required maxLength={40} value={version} onChange={setVersion} />
       <SelectField
@@ -81,11 +85,14 @@ function DetailsForm(props: { spec: SpecificationDetail; onSaved: () => void; di
       />
       <TextField label="Publication year" inputMode="numeric" value={year} onChange={setYear} />
       <TextAreaField label="Notes" value={notes} onChange={setNotes} />
+      </fieldset>
       <FormError error={error} />
       {done && <p role="status">Details saved.</p>}
-      <button className="btn btn-primary" type="submit" disabled={props.disabled}>
-        Save details
-      </button>
+      <Can>
+        <button className="btn btn-primary" type="submit" disabled={props.disabled}>
+          Save details
+        </button>
+      </Can>
     </form>
   );
 }
@@ -162,11 +169,14 @@ export function SpecificationEditor(props: { id: number; onClose: () => void; on
   const detail = useApi(() => specificationApi.get(props.id), [props.id]);
   const [editing, setEditing] = useState<Requirement | "new" | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const canChange = useCanChange();
 
   const spec = detail.data;
   if (detail.error) return <FormError error={detail.error} />;
   if (!spec) return <p role="status">Loading…</p>;
-  const readOnly = spec.status === "archived";
+  const archived = spec.status === "archived";
+  // A viewer sees the same read-only screen as an archived specification, without the archive note.
+  const readOnly = archived || !canChange;
 
   const changed = () => {
     detail.reload();
@@ -199,6 +209,7 @@ export function SpecificationEditor(props: { id: number; onClose: () => void; on
         <p className="muted">The source is a user estimate, not a published reference.</p>
       )}
       <FormError error={error} />
+      {canChange && (
       <div className="row">
         {spec.status !== "approved" && (
           <button className="btn btn-primary" type="button" onClick={() => setStatus("approved")}>
@@ -216,7 +227,8 @@ export function SpecificationEditor(props: { id: number; onClose: () => void; on
           </button>
         )}
       </div>
-      {readOnly && <p className="muted">An archived specification is read-only. Set it back to draft to edit it.</p>}
+      )}
+      {archived && canChange && <p className="muted">An archived specification is read-only. Set it back to draft to edit it.</p>}
 
       <h3>Details</h3>
       <DetailsForm key={`${spec.id}-${spec.updated_at}`} spec={spec} disabled={readOnly} onSaved={changed} />

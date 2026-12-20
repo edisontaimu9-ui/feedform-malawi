@@ -13,9 +13,10 @@ export function TextField(
     type?: string;
     inputMode?: "decimal" | "numeric" | "text" | "email" | "tel";
     maxLength?: number;
+    autoComplete?: string;
   },
 ) {
-  const { label, hint, required, value, onChange, type = "text", inputMode, maxLength } = props;
+  const { label, hint, required, value, onChange, type = "text", inputMode, maxLength, autoComplete } = props;
   return (
     <label className="field">
       <span className="field-label">
@@ -28,6 +29,7 @@ export function TextField(
         value={value}
         required={required}
         maxLength={maxLength}
+        autoComplete={autoComplete}
         onChange={(e) => onChange(e.target.value)}
       />
       {hint && <span className="field-hint">{hint}</span>}

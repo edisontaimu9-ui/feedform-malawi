@@ -1,9 +1,13 @@
+import type { Role } from "./types/api";
+
 export interface NavItem {
   path: string;
   label: string;
   short: string;
   phase: number | null;
   summary: string;
+  /** The lowest role that sees this item; left out, every signed-in person does. */
+  minRole?: Role;
 }
 
 /** Modules appear here when planned; each page states honestly which phase delivers it. */
@@ -65,6 +69,15 @@ export const NAV_ITEMS: NavItem[] = [
     short: "What if",
     phase: null,
     summary: "Test what price, availability, transport or limit changes do to the least-cost mix.",
+  },
+  { path: "/users", label: "Users", short: "Users", phase: null, summary: "People, roles and sign-ins.", minRole: "admin" },
+  {
+    path: "/audit",
+    label: "Audit trail",
+    short: "Audit",
+    phase: null,
+    summary: "Who did what, and when.",
+    minRole: "admin",
   },
   {
     path: "/reports",

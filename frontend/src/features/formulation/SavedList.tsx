@@ -3,6 +3,7 @@ import { ConfirmAction } from "../../components/ConfirmAction";
 import { FormError } from "../../components/FormError";
 import type { FormulationSummary } from "../../types/api";
 import { formatMoney } from "../../utils/format";
+import { Can } from "../../components/Can";
 
 const STATUS: Record<FormulationSummary["adequacy_status"], string> = {
   meets: "Met its targets",
@@ -43,7 +44,9 @@ export function SavedList(props: {
                 <button type="button" className="btn" aria-label={`Open ${f.name}`} onClick={() => props.onOpen(f.id)}>
                   Open
                 </button>
-                <ConfirmAction label="Delete" danger prompt={`Delete “${f.name}” permanently?`} confirmLabel="Delete" onConfirm={() => props.onDelete(f.id)} />
+                <Can>
+                  <ConfirmAction label="Delete" danger prompt={`Delete “${f.name}” permanently?`} confirmLabel="Delete" onConfirm={() => props.onDelete(f.id)} />
+                </Can>
               </div>
             </li>
           ))}

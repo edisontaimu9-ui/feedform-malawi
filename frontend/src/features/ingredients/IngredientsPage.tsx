@@ -7,10 +7,13 @@ import { Pagination } from "../../components/Pagination";
 import { StatusPill } from "../../components/StatusPill";
 import { useApi } from "../../hooks/useApi";
 import { formatValue } from "../../utils/format";
+import { Can } from "../../components/Can";
+import { useCanChange } from "../../auth/AuthContext";
 
 const PAGE_SIZE = 25;
 
 export function IngredientsPage() {
+  const canChange = useCanChange();
   const [params, setParams] = useSearchParams();
   const get = (k: string, d = "") => params.get(k) ?? d;
   const page = Number(get("page", "1"));
@@ -45,11 +48,13 @@ export function IngredientsPage() {
       <div className="page-head">
         <h1>Ingredients</h1>
         <div className="row">
-          <Link className="btn btn-primary" to="/ingredients/new">
-            Add ingredient
-          </Link>
+          <Can>
+            <Link className="btn btn-primary" to="/ingredients/new">
+              Add ingredient
+            </Link>
+          </Can>
           <Link className="btn" to="/ingredients/import">
-            Import / export
+            {canChange ? "Import / export" : "Export"}
           </Link>
         </div>
       </div>
@@ -130,8 +135,13 @@ export function IngredientsPage() {
         <section className="card">
           {list.data.items.length === 0 ? (
             <p>
-              No ingredients found. <Link to="/ingredients/new">Add one</Link> or{" "}
-              <Link to="/ingredients/import">import a CSV file</Link>.
+              No ingredients found.
+              {canChange && (
+                <>
+                  {" "}
+                  <Link to="/ingredients/new">Add one</Link> or <Link to="/ingredients/import">import a CSV file</Link>.
+                </>
+              )}
             </p>
           ) : (
             <table className="table">

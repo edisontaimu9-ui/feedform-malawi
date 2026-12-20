@@ -10,6 +10,8 @@ import { StatusPill } from "../../components/StatusPill";
 import { useApi } from "../../hooks/useApi";
 import { basisLabel } from "../../utils/format";
 import { SpecificationEditor, STATUS_TONE } from "./SpecificationEditor";
+import { Can } from "../../components/Can";
+import { useCanChange } from "../../auth/AuthContext";
 
 const PAGE_SIZE = 25;
 const toError = (err: unknown) => (err instanceof ApiError ? err : new ApiError(0, "UNKNOWN_ERROR", "Unexpected error"));
@@ -98,6 +100,7 @@ function NewSpecification(props: { onCreated: (id: number) => void; onCancel: ()
 }
 
 export function SpecificationsPage() {
+  const canChange = useCanChange();
   const [stage, setStage] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -154,9 +157,11 @@ export function SpecificationsPage() {
             ]}
           />
         </div>
-        <button className="btn btn-primary" type="button" onClick={() => setCreating(true)}>
-          New specification
-        </button>
+        <Can>
+          <button className="btn btn-primary" type="button" onClick={() => setCreating(true)}>
+            New specification
+          </button>
+        </Can>
       </section>
 
       {creating && (
@@ -196,8 +201,9 @@ export function SpecificationsPage() {
                   </div>
                   <div className="row">
                     <button className="btn" type="button" aria-label={`Open ${s.name}`} onClick={() => setOpenId(s.id)}>
-                      Open
+                      {canChange ? "Open" : "View"}
                     </button>
+                    <Can>
                     <button
                       className="btn"
                       type="button"
@@ -211,6 +217,8 @@ export function SpecificationsPage() {
                     >
                       Copy
                     </button>
+                    </Can>
+                    <Can>
                     <ConfirmAction
                       label="Delete"
                       confirmLabel="Delete"
@@ -223,6 +231,7 @@ export function SpecificationsPage() {
                         })
                       }
                     />
+                    </Can>
                   </div>
                 </li>
               ))}

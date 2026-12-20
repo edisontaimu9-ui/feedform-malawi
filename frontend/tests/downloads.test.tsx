@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, filenameFrom, requestFile } from "../src/api/client";
 import { App } from "../src/App";
 import { DownloadButtons } from "../src/components/DownloadButtons";
-import { apiError, mockApi, nutrient, type Handler } from "./helpers";
+import { apiError, mockApi, nutrient, type Handler, SignedInAs } from "./helpers";
 
 // Invented test data.
 const saved: string[] = [];
@@ -166,7 +166,7 @@ const ingredientItem = (id: number, name: string) => ({
 const routerApp = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <App />
+      <SignedInAs><App /></SignedInAs>
     </MemoryRouter>,
   );
 

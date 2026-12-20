@@ -87,3 +87,11 @@ export function basisLabel(basis: string): string {
       return "";
   }
 }
+
+/** A moment as the reader's own clock shows it, e.g. "19 Dec 2026, 21:40". */
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
