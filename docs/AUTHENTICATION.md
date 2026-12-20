@@ -1,6 +1,6 @@
 # FeedForm Malawi — Authentication and roles
 
-Status: design agreed, database built (10B2a), login core built (10B2b), role checks built (10B2c) and user administration with the audit API built (10B2d): every route except the four public ones needs a login and a role, every change needs the client header, a temporary password blocks everything but changing it, each successful change to data is audited, and an administrator can now manage accounts and read the audit trail through the API. The screens (10B2e) are built too; deployment follows in 10B2f. Since 10B2e the web app signs in and sends the header, so it works against this build; nothing is deployed until 10B2f.
+Status: design agreed, database built (10B2a), login core built (10B2b), role checks built (10B2c) and user administration with the audit API built (10B2d): every route except the four public ones needs a login and a role, every change needs the client header, a temporary password blocks everything but changing it, each successful change to data is audited, and an administrator can now manage accounts and read the audit trail through the API. The screens (10B2e) are built too, and the deployment files carry the settings through (10B2f). Since 10B2e the web app signs in and sends the header, so it works against this build; **the server runs the new build only after the owner follows the rollout in DEPLOYMENT.md.**
 
 ## Why
 The application has so far been protected only by the Caddy password in front of it. Anyone with that one password, or any route to the API, can change or delete everything, and nothing records who did what. Login and roles give each person their own account, limit what a role can change, and keep a record of changes.
@@ -97,12 +97,20 @@ The last active administrator cannot be deactivated or demoted (409). That cover
 - **Account** (`/account`): who the person is, and change password (typed twice; the other sign-ins end).
 - **Not yet (10B2f):** the Docker and Caddy settings, `SESSION_COOKIE_SECURE`, `CLIENT_IP_HEADER`, and the first administrator on the server. The `/api` proxy in `vite.config.ts` keeps the browser on one origin in development, so the `Path=/api` cookie works there too.
 
+## What 10B2f built, and the details that the design left open
+
+- **The three settings reach the API.** `docker-compose.yml` passes `APP_ENV` (default `development`, as before), `SESSION_COOKIE_SECURE` and `CLIENT_IP_HEADER` (both empty by default) from the project's `.env`. Local use needs no change. An empty `SESSION_COOKIE_SECURE` now means \"the default for this environment\" (before, an empty value would have been refused as neither true nor false); a value such as `maybe` is still refused.
+- **One client address through two proxies.** Behind Caddy the request passes Caddy and then the web container's nginx. nginx used to append Caddy's address to `X-Forwarded-For`, and the API takes the last value, so everybody would have been \"Caddy\": one shared sign-in limit of 20 failures in 15 minutes, and the same address in every audit event. nginx now sends exactly one value: the last address in the incoming `X-Forwarded-For`, or the connecting address when there is none (SSH tunnel). It also sets `X-Real-IP` to the same value and ignores any `X-Real-IP` the caller sent.
+- **When the header is safe.** The API trusts the header only when `CLIENT_IP_HEADER` names it, and the value is only as good as the proxy in front. Caddy's default replaces a visitor's own `X-Forwarded-For`. Anyone who can reach the web port directly (not through Caddy) can write that header, which would let them dodge the per-address limit; the per-account lock of 5 failures still holds. So `BIND_ADDR` stays `127.0.0.1`, and Caddy gets no `trusted_proxies`.
+- **Rollout and rollback** are in DEPLOYMENT.md: settings in the VM's `.env`, pull and rebuild, `create-admin` through `ssh -t`, then sign in and create accounts. The Caddy password stays as a second layer until the sign-in has been seen on the real server.
+- **Not done here:** the Docker images, Caddy and HTTPS were not run (no Docker in the build environment); `Strict-Transport-Security` stays an owner's decision (SECURITY.md).
+
 ## Database (migration 0007)
 `users`, `user_sessions`, `audit_events`. Full column list in DATABASE.md section 2e. No rows are created by the migration.
 
 ## Rollout plan
 1. 10B2b to 10B2e build and test it. The deployed copy is unchanged until the whole sub-phase is pushed and rebuilt.
-2. After the rebuild, create the first administrator on the server: `docker compose exec backend python -m app.cli create-admin`.
+2. After the rebuild, create the first administrator on the server: `ssh -t ... 'cd ~/projects/feedform-malawi && docker compose exec backend python -m app.cli create-admin'` (exact commands in DEPLOYMENT.md, which also lists the three `.env` settings to add first).
 3. Sign in, create the other accounts, then decide whether to keep the Caddy password as a second layer or remove it. Both work together: the Caddy password uses the `Authorization` header and the app uses its cookie.
 
 ## Not included

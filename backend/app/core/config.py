@@ -36,6 +36,15 @@ class Settings(BaseSettings):
     # because that is the one the trusted proxy added. Leave empty when not behind a proxy.
     client_ip_header: str = ""
 
+    @field_validator("session_cookie_secure", mode="before")
+    @classmethod
+    def _blank_means_default(cls, value: object) -> object:
+        """docker-compose passes ``SESSION_COOKIE_SECURE=`` (empty) when nobody set it; that means
+        "use the default for this environment", not a value that cannot be read as true or false."""
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @field_validator("database_url")
     @classmethod
     def _normalise_database_url(cls, value: str) -> str:

@@ -59,6 +59,8 @@ The test suite requires `TEST_DATABASE_URL` to name a database ending in `_test`
 |---|---|---|
 | APP_ENV | development / test / production (production hides /docs and rejects placeholder DB password) | development |
 | DATABASE_URL | PostgreSQL URL | local dev URL |
+| SESSION_COOKIE_SECURE | `true`: the sign-in cookie is sent over HTTPS only; `false`: also over plain HTTP; empty: `true` when `APP_ENV=production`, otherwise `false` | empty |
+| CLIENT_IP_HEADER | header in which a trusted proxy puts the person's address (Caddy: `X-Forwarded-For`); empty when there is no proxy | empty |
 | TEST_DATABASE_URL | disposable test DB | local `feedform_test` |
 | CORS_ORIGINS | comma-separated allowed origins | http://localhost:5173 |
 | DEFAULT_CURRENCY | initial default currency (must exist in `currencies`) | MWK |

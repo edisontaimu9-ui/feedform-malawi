@@ -83,3 +83,26 @@ def test_the_secure_flag_can_be_set_either_way() -> None:
 
 def test_no_proxy_header_is_trusted_by_default() -> None:
     assert _make().client_ip_header == ""
+
+
+def test_an_empty_secure_flag_means_the_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    """docker-compose passes ``SESSION_COOKIE_SECURE=`` (empty) when nobody set it (10B2f)."""
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "")
+    assert _make().session_cookie_secure is None
+    assert _make().cookie_secure is False
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("DATABASE_URL", _PROD_DB)
+    assert _make().cookie_secure is True
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "   ")
+    assert _make().session_cookie_secure is None
+
+
+def test_an_empty_proxy_header_means_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLIENT_IP_HEADER", "")
+    assert _make().client_ip_header == ""
+
+
+def test_a_garbled_secure_flag_is_still_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "maybe")
+    with pytest.raises(ValidationError):
+        _make()
