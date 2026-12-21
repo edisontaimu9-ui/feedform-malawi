@@ -214,3 +214,9 @@ Backend 1,319 passed (83 new), 100% line coverage of `app/`; frontend 252 unchan
 
 **Not covered.** Firefox and Safari (Chromium only); a real phone or its touch and scrolling behaviour (a narrow window was used); screen-reader listening (axe finds rule breaks, not whether it reads well); the Docker images and the CI runner (10G); a large database (10F). The `e2e` CI job was written and each of its steps was run by hand here, but it has not yet run on GitHub.
 
+
+## 10F: performance and load
+
+`backend/perf/load_test.py` (standard library only) seeds 200 invented ingredients, then times the main requests one at a time and with 10 at once. It writes data, so it only accepts a local server: use a throwaway database, create an admin with `python -m app.cli create-admin`, start the API, then run `LOAD_USER=... LOAD_PASSWORD=... python perf/load_test.py` from `backend/`. It exits 1 on any error or a p95 over budget. It is not part of CI.
+
+One run (2026-12-21, one uvicorn worker, local PostgreSQL, a development sandbox and not the server), p95: list 100 ingredients 48 ms; one ingredient 12 ms; optimise 20 / 50 / 100 ingredients 42 / 51 / 82 ms; report 22 ms; PDF 66 ms; 10 at once: list 706 ms, optimise 517 ms. No errors. All within budget.

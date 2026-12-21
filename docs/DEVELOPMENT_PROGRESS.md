@@ -399,3 +399,11 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - Limitations: Chromium only; a narrow window stands in for a phone; the `e2e` CI job has not yet run on GitHub; Docker images unbuilt (10G); no load testing (10F).
 - Recommended next: 10F, performance and load.
 
+## Phase 10 — 10F: performance and load
+
+**10F delivered (one script and docs; no application code, schema or dependency changed):**
+- Files: `backend/perf/load_test.py`, `docs/TESTING.md`, this file.
+- Result: every timed request within budget, no errors (figures in `docs/TESTING.md`).
+- Seen: with one worker, listing 100 ingredients manages about 19 requests a second, so 10 at once wait about 0.5 to 0.7 s. Acceptable for a small team.
+- Limitations: measured in a sandbox, not on the server or in Docker; short bursts only (no soak test); 200 ingredients; not in CI.
+- Recommended next: 10G, deployment documentation.
