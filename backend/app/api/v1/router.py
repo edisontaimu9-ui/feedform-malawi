@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    assistant,
     audit_events,
     auth,
     calculations,
@@ -36,3 +37,4 @@ api_router.include_router(specifications.router)
 api_router.include_router(optimisations.router)
 api_router.include_router(comparisons.router)
 api_router.include_router(sensitivity.router)
+api_router.include_router(assistant.router)

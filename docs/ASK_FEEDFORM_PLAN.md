@@ -50,13 +50,14 @@ New: `backend/app/assistant/` (`client.py`, `intents.py`, `retrieval.py`, `opera
 Changed: `core/config.py`, `api/v1/router.py`, `requirements.txt`, `.env.example`, `docker-compose.yml`, `navigation.ts`, `App.tsx`, `api/endpoints.ts`, `types/api.ts`, `styles.css`, docs. Calculation and optimiser engines: unchanged. Database: no changes planned.
 
 ## 5. Connecting to the local LLM
-Assumption to confirm: Ollama on the GPU server (`medgemma2:e4b`), FeedForm on the Thanzi VM.
+The team's server notes (15 November 2026) describe an existing HTTPS endpoint for Ollama with an OpenAI-compatible API and a bearer token. **Recommended: use it.** No tunnel, no new open port and no change to the model server. It replaces the SSH tunnel proposed in the first draft.
 
-Recommended: an **SSH tunnel sidecar container**. It holds a key restricted on the GPU server to forwarding the one Ollama port; Ollama stays on loopback; the backend reaches it only inside the Compose network. No public port. Alternative: a private VPN such as WireGuard.
-
-Settings: `ASSISTANT_ENABLED` (default off), `LLM_BASE_URL`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`, optional `LLM_API_KEY`.
-
-`medgemma2:e4b` is a medical model; test it against a small general instruction model on the same questions before choosing.
+- Call `/v1/chat/completions` from the backend only. The token stays in the server's `.env`.
+- Settings: `ASSISTANT_ENABLED` (default off), `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_TIMEOUT_SECONDS`.
+- The notes say the token appeared in screenshots and should be rotated. Do that first, ideally with a separate token for FeedForm.
+- The endpoint is shared, so the administrator should agree to FeedForm using it.
+- Model: the notes name `llama3.2` as provisioned. Compare it with the other installed models on the same questions before choosing.
+- Still to check: that the FeedForm VM can reach the endpoint.
 
 ## 6. Security and permissions
 - Same session, roles and client header as the rest of the API. Reads go through existing services with the person's role; no user, session or audit data is exposed.
@@ -74,10 +75,10 @@ A fake model server for CI: success, unavailable, timeout, bad reply, auth failu
 | Model states a wrong figure | Show source figures; check numbers in the reply against them |
 | Slow replies on a phone | Timeout, loading state, short answers |
 | Small model picks the wrong intent | Fixed list, suggested questions, honest refusal |
-| GPU server unreachable | Health check; assistant off, app unaffected |
+| Model endpoint unreachable | Health check; assistant off, app unaffected |
 | Little data yet | Answers state what is missing |
 
 ## 9. Needed before Phase 1
-1. Which model and which machine?
-2. Can the VM open an SSH connection to it, and may a restricted key be added there?
+1. Token rotated, and permission to use the shared endpoint.
+2. A successful test call from the FeedForm VM, showing the model list.
 3. Approve this plan.

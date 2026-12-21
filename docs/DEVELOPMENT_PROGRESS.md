@@ -420,3 +420,7 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 ## Phase 10 — 10H: phase report
 
 **10H delivered (docs only):** `docs/PHASE_10_REPORT.md`; outdated status lines corrected in `README.md` and five documents.
+
+## Ask FeedForm — phase 1: model connection (built; real connection NOT yet tested)
+- Built: `app/assistant/client.py`, `GET /assistant/health`, five settings (off by default), compose and `.env.example` entries; `httpx` is now a runtime dependency. No chat, documentation search or screens. Database: none.
+- Tested against a fake model server only. The phase is not complete until `GET /assistant/health` returns `ok` from the server.

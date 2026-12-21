@@ -29,6 +29,12 @@ services:
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
       DATABASE_URL: postgresql+psycopg://feedform:${POSTGRES_PASSWORD:-feedform_dev}@db:5432/feedform
       CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+      # Ask FeedForm: off unless the .env file switches it on.
+      ASSISTANT_ENABLED: ${ASSISTANT_ENABLED:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-}
     depends_on:
       db:
         condition: service_healthy

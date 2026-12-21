@@ -35,6 +35,7 @@ ROUTE_ROLES: dict[tuple[str, str], str] = {
     ("POST", "/auth/logout"): SIGNED_IN,
     ("GET", "/auth/me"): SIGNED_IN,
     ("POST", "/auth/change-password"): SIGNED_IN,
+    ("GET", "/assistant/health"): V,
     ("GET", "/audit-events"): A,
     ("GET", "/currencies"): V,
     ("GET", "/feeding-stages"): V,

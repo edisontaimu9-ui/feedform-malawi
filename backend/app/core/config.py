@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PLACEHOLDER_PASSWORD = "change-me"
@@ -35,6 +35,22 @@ class Settings(BaseSettings):
     # proxy sets with the real address (Caddy: X-Forwarded-For); the last value in it is used,
     # because that is the one the trusted proxy added. Leave empty when not behind a proxy.
     client_ip_header: str = ""
+
+    # Ask FeedForm (docs/ASK_FEEDFORM_PLAN.md). Off unless switched on; the app never needs it.
+    assistant_enabled: bool = False
+    # An OpenAI-compatible base address ending in /v1. HTTPS, or HTTP to this machine only.
+    llm_base_url: str = ""
+    llm_model: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+    llm_timeout_seconds: float = Field(default=30, ge=1, le=120)
+
+    @field_validator("assistant_enabled", "llm_timeout_seconds", mode="before")
+    @classmethod
+    def _blank_assistant_setting(cls, value: object, info: ValidationInfo) -> object:
+        """docker-compose passes unset settings as empty text."""
+        if isinstance(value, str) and not value.strip():
+            return cls.model_fields[str(info.field_name)].default
+        return value
 
     @field_validator("session_cookie_secure", mode="before")
     @classmethod

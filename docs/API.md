@@ -196,3 +196,6 @@ Lists are paged like the others (`page`, `page_size` up to 200) and return `{ite
 | GET | `/audit-events` | Newest first. Query: `user_id`, `event` (exact name), `date_from`, `date_to` (UTC days, both included; **422** when `date_from` is after `date_to`). Items are `{id, created_at, user_id, username, event, method, path, status_code, request_id, ip_address, detail}`. There is no way to add, change or delete an event through the API. |
 
 Audit event names: `login`, `login_failed`, `account_locked`, `logout`, `password_changed`, `password_change_failed`, `user_created`, `user_updated`, `password_reset`, `account_unlocked`, `sessions_revoked` and `data_changed`.
+
+## Ask FeedForm (phase 1)
+`GET /assistant/health` (viewer): `{"status": ..., "model": ...}`, always 200. Status is one of `ok`, `disabled`, `not_configured`, `unreachable`, `timeout`, `auth_failed`, `server_error`, `invalid_response`, `model_missing`. The model server's address and key are never returned.
