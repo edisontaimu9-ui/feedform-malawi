@@ -117,6 +117,7 @@ class IngredientNutrientValue(TimestampMixin, Base):
             postgresql_where=text("species_id IS NOT NULL"),
         ),
         Index("ix_ingredient_nutrient_values_ingredient_nutrient", "ingredient_id", "nutrient_id"),
+        Index("ix_ingredient_nutrient_values_data_source_id", "data_source_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

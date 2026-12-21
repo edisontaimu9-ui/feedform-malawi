@@ -547,7 +547,7 @@ def test_indexes_on_the_later_tables_exist(session: Session) -> None:
         session.execute(
             text(
                 "SELECT indexname FROM pg_indexes WHERE tablename IN ('formulations', "
-                "'formulation_ingredients', 'nutritional_specifications', 'optimisation_runs')"
+                "'formulation_ingredients', 'nutritional_specifications', 'optimisation_runs', 'ingredient_nutrient_values')"
             )
         ).scalars()
     )
@@ -558,6 +558,8 @@ def test_indexes_on_the_later_tables_exist(session: Session) -> None:
         "ix_specifications_feeding_stage_id",
         "uq_specifications_name_version",
         "ix_optimisation_runs_formulation_id",
+        "ix_formulation_ingredients_supplier_id",
+        "ix_ingredient_nutrient_values_data_source_id",
     } <= names
 
 
@@ -581,18 +583,15 @@ def test_every_foreign_key_column_has_an_index(session: Session) -> None:
     assert [tuple(r) for r in missing] == KNOWN_UNINDEXED_FOREIGN_KEYS
 
 
-# Found by this test in 10D. Nine point at small fixed reference tables (nutrients, currencies,
-# feeding stages, species, ingredient categories) that are almost never deleted from, so the
-# missing index costs nothing in practice. Two point at tables that can grow and be deleted from
-# (`suppliers`, `data_sources`): deleting one scans the child table. Left as they are pending an
-# owner decision (see docs/DEVELOPMENT_PROGRESS.md, 10D). A new unindexed foreign key fails the
-# test until it is indexed or added here on purpose.
+# Found by this test in 10D: eleven. The two that point at tables that can grow (`suppliers`, and
+# `data_sources`) were indexed by migration 0008. The nine left point at small fixed reference tables
+# (nutrients, currencies, feeding stages, species, ingredient categories) that are almost never deleted
+# from, so the missing index costs nothing in practice. A new unindexed foreign key fails the test
+# until it is indexed or added here on purpose.
 KNOWN_UNINDEXED_FOREIGN_KEYS: list[tuple[str, str]] = [
-    ("formulation_ingredients", "supplier_id"),
     ("formulation_nutrient_results", "nutrient_id"),
     ("formulations", "currency_code"),
     ("formulations", "feeding_stage_id"),
-    ("ingredient_nutrient_values", "data_source_id"),
     ("ingredient_nutrient_values", "nutrient_id"),
     ("ingredient_nutrient_values", "species_id"),
     ("ingredients", "category_id"),

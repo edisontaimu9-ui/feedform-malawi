@@ -49,6 +49,7 @@ a { color: var(--brand); }
 .shell {
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* the column never grows to fit a wide table or form */
   grid-template-rows: auto 1fr auto;
   grid-template-areas: "top" "main" "foot";
   padding-bottom: 3.5rem; /* room for bottom nav on mobile */
@@ -56,8 +57,9 @@ a { color: var(--brand); }
 .topbar {
   grid-area: top;
   display: flex;
+  flex-wrap: wrap; /* the name, role and Sign out drop to a second line rather than push the page wider than a small phone */
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 0.25rem 0.75rem;
   padding: 0.75rem 1rem;
   background: var(--brand);
   color: var(--brand-contrast);
@@ -97,7 +99,7 @@ a { color: var(--brand); }
 
 @media (min-width: 900px) {
   .shell {
-    grid-template-columns: 14rem 1fr;
+    grid-template-columns: 14rem minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
     grid-template-areas: "top top" "nav main" "foot foot";
     padding-bottom: 0;
@@ -198,7 +200,8 @@ h3, h4 { margin: 0 0 0.5rem; font-size: 1rem; }
   .table thead { position: absolute; left: -9999px; }
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
   .table tr { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.4rem 0.6rem; margin-bottom: 0.75rem; }
-  .table td { border: 0; padding: 0.2rem 0; display: flex; justify-content: space-between; gap: 1rem; }
+  .table td { border: 0; padding: 0.2rem 0; display: flex; justify-content: space-between; gap: 1rem; min-width: 0; overflow-wrap: anywhere; text-align: right; } /* long values such as an address or a request path wrap instead of widening the page */
+  .table td::before { text-align: left; flex: none; }
   .table td::before { content: attr(data-label); color: var(--muted); font-size: 0.85rem; }
 }
 

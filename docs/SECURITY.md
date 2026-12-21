@@ -32,7 +32,7 @@ Documentation hidden in production; CORS refuses an origin that is not listed an
 2. **HTTPS-only header.** Caddy does not send `Strict-Transport-Security` unless told to. Add `header Strict-Transport-Security "max-age=31536000"` inside the site block once HTTPS is known to work (this is hard to undo, so it is left to the owner).
 3. **Password guessing.** Caddy basic auth has no lockout. Use a long random password (the DEPLOYMENT.md command makes one). A rate limit needs a Caddy plugin or a firewall rule.
 4. **Default development passwords.** `docker-compose.yml` falls back to `feedform_dev` for the database when `POSTGRES_PASSWORD` is not set. Set it in `.env` on any server. The production guard only catches `change-me`.
-5. **Not run in a browser.** The Content-Security-Policy was tested for syntax and delivery with real nginx, but the app was not loaded in a browser under it. 10E does that; if a screen misbehaves, the policy is the first suspect.
+5. **Content-Security-Policy in a browser (checked in 10E).** The app was loaded in a real browser under exactly the policy in `frontend/nginx.conf` (and once through real nginx): every page loads with no policy violation, console error or refused request, an injected inline script and a style attribute written into the page do not take effect, and a request to another site is blocked. The browser run used Chromium only; Firefox and Safari were not tried.
 6. **Personal details in DEPLOYMENT.md.** It holds the owner's e-mail address and login name. Keep the repository private, or remove them.
 7. Rate limiting, audit logging of who changed what, and backups of the `.env` are not in place.
 

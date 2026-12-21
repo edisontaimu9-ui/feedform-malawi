@@ -385,3 +385,17 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - Database: none. Dependencies: none added. Settings: none.
 - Limitations: test-sized data only (10F); no concurrent writers; Docker and the CI runner still unverified (10G).
 - Recommended next: 10E, browser and responsive tests.
+- **Update after 10D:** the owner approved indexing the two growing foreign keys; migration 0008 (`backend/alembic/versions/0008_foreign_key_indexes.py`) adds them. See 10E.
+
+## Phase 10 — 10E: browser and responsive tests
+
+**10E delivered (tests, CI, three small CSS fixes, and the 10D indexes):**
+- Files: new `e2e/` folder (Playwright config, `server.mjs`, `global-setup.ts`, `seed_users.py`, `support.ts`, five spec files, its own `package.json` and lock file); `.github/workflows/ci.yml` (new `e2e` job); `frontend/src/styles.css` (three fixes below); `backend/alembic/versions/0008_foreign_key_indexes.py`, `backend/app/db/models/formulation.py`, `backend/app/db/models/ingredient.py`, `backend/tests/integration/test_database_10d.py` and `test_system_endpoints.py` (the two indexes); docs `TESTING.md`, `SECURITY.md`.
+- Tests: 154 browser tests, all passing on a fresh database (also 38 of them through real nginx 1.24 with `nginx.conf`). Backend 1,319 passed, 100% line coverage of `app/`; frontend 252 unchanged; ruff, mypy, typecheck clean.
+- Checked in a real browser: the Content-Security-Policy under real conditions (nothing blocked that the app needs; the browser does block inline script, inline style and outside requests); sign-in, sign-out and the three roles; the formulation and optimiser jobs end to end with downloads; every page at phone, tablet and desktop width; accessibility (axe, WCAG 2.2 AA) in light and dark with no violations; keyboard use.
+- Found and fixed: the top bar pushed the page sideways at 320 pixels; the page grid column grew to fit wide content; long values in the audit table could not wrap on a phone. All CSS only, no behaviour change.
+- Database: migration 0008 adds two indexes (`ix_formulation_ingredients_supplier_id`, `ix_ingredient_nutrient_values_data_source_id`); no data changes; runs by itself with the usual rebuild. The schema revision shown by the system endpoint is now 0008.
+- Dependencies: none added to the app. The `e2e` folder has its own (`@playwright/test`, `@axe-core/playwright`, TypeScript), used only for testing.
+- Limitations: Chromium only; a narrow window stands in for a phone; the `e2e` CI job has not yet run on GitHub; Docker images unbuilt (10G); no load testing (10F).
+- Recommended next: 10F, performance and load.
+

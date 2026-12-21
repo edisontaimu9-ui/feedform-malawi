@@ -13,7 +13,7 @@ def test_readiness_reports_database_and_revision(client: TestClient) -> None:
     body = r.json()
     assert body["status"] == "ready"
     assert body["database"] == "ok"
-    assert body["schema_revision"] == "0007"
+    assert body["schema_revision"] == "0008"
 
 
 def test_version(client: TestClient) -> None:

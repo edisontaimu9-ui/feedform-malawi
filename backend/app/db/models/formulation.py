@@ -75,6 +75,7 @@ class FormulationIngredient(Base):
         CheckConstraint("quantity_kg >= 0", name="quantity_non_negative"),
         UniqueConstraint("formulation_id", "ingredient_id", name="uq_formulation_ingredients_pair"),
         Index("ix_formulation_ingredients_ingredient_id", "ingredient_id"),
+        Index("ix_formulation_ingredients_supplier_id", "supplier_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
