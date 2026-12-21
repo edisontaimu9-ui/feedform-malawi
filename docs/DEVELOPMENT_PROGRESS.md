@@ -407,3 +407,12 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - Seen: with one worker, listing 100 ingredients manages about 19 requests a second, so 10 at once wait about 0.5 to 0.7 s. Acceptable for a small team.
 - Limitations: measured in a sandbox, not on the server or in Docker; short bursts only (no soak test); 200 ingredients; not in CI.
 - Recommended next: 10G, deployment documentation.
+
+## Phase 10 — 10G: deployment documentation
+
+**10G delivered (docs and one script; no application code, schema or dependency changed):**
+- Files: `scripts/backup.sh`, `docs/DEPLOYMENT.md`, this file.
+- Added: backup (manual and nightly), restore, rollback, server settings, disk space.
+- Checked: the dump and restore commands against a local PostgreSQL, with a stand-in for `docker compose`.
+- Limitations: not run with Docker or on the VM; the nightly job is not installed (owner's step); no automatic off-machine copy; container log size is not capped.
+- Recommended next: 10H, phase report.

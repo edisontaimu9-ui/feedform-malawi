@@ -114,6 +114,61 @@ Then open `http://localhost:8081` on the phone.
 
 ## Back up the database
 
+On the VM, in the project folder:
+
 ```
-docker compose exec -T db pg_dump -U feedform feedform > ~/feedform-$(date +%F).sql
+bash scripts/backup.sh
 ```
+
+It writes `~/backups/feedform/feedform-<date-time>.dump` (readable by you only) and deletes dumps older than 14 days.
+
+Every night at 02:00 (VM clock): run `crontab -e` and add
+
+```
+0 2 * * * cd $HOME/projects/feedform-malawi && bash scripts/backup.sh >> $HOME/feedform-backup.log 2>&1
+```
+
+These copies are on the same machine as the database. Copy one elsewhere regularly, for example from the phone:
+
+```
+scp -i <KEY> "thanzi@<VM_IP>:backups/feedform/<file>.dump" ~/
+```
+
+## Restore a backup
+
+This **replaces everything** in the database with the contents of the dump. Run in the project folder on the VM.
+
+```
+bash scripts/backup.sh                      # keep a copy of the present state first
+docker compose stop frontend backend
+docker compose exec -T db dropdb -U feedform feedform
+docker compose exec -T db createdb -U feedform feedform
+docker compose exec -T db pg_restore -U feedform -d feedform --no-owner --exit-on-error < ~/backups/feedform/<file>.dump
+docker compose up -d
+```
+
+Then run the checks under "Check it". The backend applies any newer migrations as it starts.
+
+## Roll back a bad update
+
+1. Run `bash scripts/backup.sh`.
+2. `git log --oneline` to find the last good commit, then `git checkout <commit>` and `docker compose up -d --build`.
+3. If the bad update added a migration, the older code does not know it and the backend will not start. Restore a dump taken **before** the update (above) while on the older commit.
+4. When fixed: `git checkout main`, `git pull`, rebuild.
+
+So take a backup before every update.
+
+## Settings on the server (`.env`)
+
+| Setting | Server value |
+|---|---|
+| `POSTGRES_PASSWORD` | long random value; changing it later does not change the password inside an existing database |
+| `APP_ENV` | `production` |
+| `SESSION_COOKIE_SECURE` | `true` |
+| `CLIENT_IP_HEADER` | `X-Forwarded-For` (only while Caddy is the sole way in) |
+| `BIND_ADDR` | `127.0.0.1` |
+| `DB_PORT`, `BACKEND_PORT`, `WEB_PORT` | `55432`, `8001`, `8081` |
+
+## Disk space
+
+Check with `df -h` and `docker system df`. `docker image prune` removes images left behind by rebuilds. Never run `docker compose down -v` or `docker volume prune` here: they can delete the database.

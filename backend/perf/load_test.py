@@ -64,12 +64,17 @@ def measure(label, budget_ms, request, times=30, users=1):
     good = not errors and p95 <= budget_ms
     if not good:
         failed.append(label)
-    print(f"{label:34} p50 {p50:7.0f} ms  p95 {p95:7.0f} ms  {times / elapsed:6.1f}/s  "
-          f"errors {errors}  {'ok' if good else 'OVER ' + str(budget_ms)}")
+    print(
+        f"{label:34} p50 {p50:7.0f} ms  p95 {p95:7.0f} ms  {times / elapsed:6.1f}/s  "
+        f"errors {errors}  {'ok' if good else 'OVER ' + str(budget_ms)}"
+    )
 
 
-call("POST", "/auth/login",
-     {"username": os.environ["LOAD_USER"], "password": os.environ["LOAD_PASSWORD"]})
+call(
+    "POST",
+    "/auth/login",
+    {"username": os.environ["LOAD_USER"], "password": os.environ["LOAD_PASSWORD"]},
+)
 
 random.seed(1)
 run = str(int(time.time()))
@@ -86,19 +91,33 @@ for n in range(args.ingredients):
         ("cp", random.uniform(7, 12) if energy else random.uniform(30, 55)),
         ("me_poultry", random.uniform(3000, 3400) if energy else random.uniform(1800, 2600)),
     ):
-        call("POST", f"/ingredients/{made['id']}/nutrient-values",
-             {"nutrient_code": code, "value": round(value, 2), "data_source_id": source["id"]})
-    call("POST", f"/ingredients/{made['id']}/prices",
-         {"supplier_id": supplier["id"], "price_per_kg": random.randint(300, 2000),
-          "currency_code": "MWK", "effective_from": "2026-01-01"})
+        call(
+            "POST",
+            f"/ingredients/{made['id']}/nutrient-values",
+            {"nutrient_code": code, "value": round(value, 2), "data_source_id": source["id"]},
+        )
+    call(
+        "POST",
+        f"/ingredients/{made['id']}/prices",
+        {
+            "supplier_id": supplier["id"],
+            "price_per_kg": random.randint(300, 2000),
+            "currency_code": "MWK",
+            "effective_from": "2026-01-01",
+        },
+    )
 
 
 def optimise(count):
-    return call("POST", "/optimisations", {
-        "ingredients": [{"ingredient_id": i} for i in ids[:count]],
-        "batch_kg": 1000,
-        "targets": {"cp": {"minimum": 20}, "me_poultry": {"minimum": 2800}},
-    })
+    return call(
+        "POST",
+        "/optimisations",
+        {
+            "ingredients": [{"ingredient_id": i} for i in ids[:count]],
+            "batch_kg": 1000,
+            "targets": {"cp": {"minimum": 20}, "me_poultry": {"minimum": 2800}},
+        },
+    )
 
 
 first = optimise(20)
@@ -115,8 +134,13 @@ for size in (20, 50, 100):
 measure("report", 1000, lambda: call("GET", f"/formulations/{fid}/report"))
 measure("report PDF", 3000, lambda: call("GET", f"/formulations/{fid}/report.pdf"), times=10)
 users = args.users
-measure(f"list, {users} at once", 2000,
-        lambda: call("GET", "/ingredients?page_size=100"), times=users * 10, users=users)
+measure(
+    f"list, {users} at once",
+    2000,
+    lambda: call("GET", "/ingredients?page_size=100"),
+    times=users * 10,
+    users=users,
+)
 measure(f"optimise 20, {users} at once", 5000, lambda: optimise(20), times=users * 3, users=users)
 
 print("FAILED: " + ", ".join(failed) if failed else "All within budget.")
