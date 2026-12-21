@@ -82,3 +82,16 @@ A fake model server for CI: success, unavailable, timeout, bad reply, auth failu
 1. Token rotated, and permission to use the shared endpoint.
 2. A successful test call from the FeedForm VM, showing the model list.
 3. Approve this plan.
+
+## 10. Phase 2 split (documentation questions)
+Phase 2 is delivered in small steps. Each step is reported and waits for approval. None changes the calculation or optimiser engines, and none needs a database change.
+
+| Step | Content | Needs the model server |
+|---|---|---|
+| 2A | `docs/USER_GUIDE.md`, written from the screens and checked against the code. Documentation only. | No |
+| 2B | Retrieval: split `USER_GUIDE.md` and `FORMULATION_METHODOLOGY.md` into passages and search them by keyword (BM25-style, in memory). A fixed question set tests it. No model call, no endpoint. | No |
+| 2C | `POST /assistant/chat` for guide questions only: prompt, intent check, answer with sources, per-person limits, concurrency cap. Tested against the fake model server. | No (fake server) |
+| 2D | Chat screen: menu item, suggested questions, history kept in the browser, sources shown under each answer. | No |
+| 2E | Manual run against the real model, model comparison on the same questions, Phase 2 report. | Yes |
+
+The assistant stays off by default until 2E passes on the server.

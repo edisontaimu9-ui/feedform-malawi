@@ -424,3 +424,9 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 ## Ask FeedForm — phase 1: model connection (built; real connection NOT yet tested)
 - Built: `app/assistant/client.py`, `GET /assistant/health`, five settings (off by default), compose and `.env.example` entries; `httpx` is now a runtime dependency. No chat, documentation search or screens. Database: none.
 - Tested against a fake model server only. The phase is not complete until `GET /assistant/health` returns `ok` from the server.
+
+## Ask FeedForm: phase 2A: user guide (docs only)
+- Added: `docs/USER_GUIDE.md`, written from the screens (`frontend/src/features/*`) and `FORMULATION_METHODOLOGY.md`. Phase 2 split into 2A to 2E in `ASK_FEEDFORM_PLAN.md` section 10.
+- Not changed: application code, tests, database.
+- Limitations: checked by reading the code, not by clicking through the running app. The Reports menu entry is still a placeholder although report downloads exist on the Formulation page.
+- Recommended next: 2B, keyword retrieval over the guide and methodology.
