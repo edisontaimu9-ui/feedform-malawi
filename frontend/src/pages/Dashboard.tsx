@@ -13,20 +13,24 @@ export function Dashboard() {
         <p>
           Available now: <Link to="/ingredients">Ingredients</Link>, <Link to="/suppliers">Suppliers</Link>,{" "}
           <Link to="/data-sources">Data sources</Link>, <Link to="/pearson-square">Pearson Square</Link>,{" "}
-          <Link to="/formulation">Formulation</Link> and <Link to="/optimiser">Optimiser</Link>.
+          <Link to="/formulation">Formulation</Link>, <Link to="/optimiser">Optimiser</Link> and{" "}
+          <Link to="/reports">Reports</Link>.
         </p>
         <p className="muted">
           No nutritional data is pre-loaded. Every value you enter needs a source, so nothing is mistaken for validated
-          data. Modules below are not built yet.
+          data.
+          {modules.length > 0 && " Modules below are not built yet."}
         </p>
-        <ul className="module-list">
-          {modules.map((m) => (
-            <li key={m.path}>
-              <Link to={m.path}>{m.label}</Link>
-              <span className="muted"> — planned, Phase {m.phase}</span>
-            </li>
-          ))}
-        </ul>
+        {modules.length > 0 && (
+          <ul className="module-list">
+            {modules.map((m) => (
+              <li key={m.path}>
+                <Link to={m.path}>{m.label}</Link>
+                <span className="muted"> — planned, Phase {m.phase}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );

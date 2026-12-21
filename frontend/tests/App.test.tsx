@@ -52,12 +52,12 @@ describe("App", () => {
     expect(screen.getByText(/Request ID: r1/)).toBeInTheDocument();
   });
 
-  it("renders every planned module honestly as not yet built", () => {
+  it("lists Reports as available and no longer shows any module as planned", async () => {
     stubApi(true);
-    renderAt("/reports");
-    expect(screen.getByRole("heading", { name: "Reports" })).toBeInTheDocument();
-    expect(screen.getByText("Planned — Phase 9")).toBeInTheDocument();
-    expect(screen.getByText("This module has not been built yet.")).toBeInTheDocument();
+    renderAt("/");
+    expect(await screen.findByRole("link", { name: "Reports" })).toHaveAttribute("href", "/reports");
+    expect(screen.queryByText(/planned, Phase/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not built yet/)).not.toBeInTheDocument();
   });
 
   it("shows a not-found page for unknown routes", () => {

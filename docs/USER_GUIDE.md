@@ -36,10 +36,11 @@ The menu only shows what your role can open. Buttons you are not allowed to use 
 | Optimiser | Find the cheapest mix that meets your limits. |
 | Compare | Compare 2 to 6 saved formulations. |
 | Sensitivity | Ask "what if?" of an earlier optimiser run. |
+| Reports | Download the report (PDF) or the figures (CSV, Excel) of a saved formulation. |
 | Ask FeedForm | Ask how to use the app. |
 | Users, Audit trail | Administrators only. |
 
-The Reports menu entry is a placeholder at the time of writing. Reports are downloaded from a saved formulation (see section 9).
+Reports are downloaded from the Reports page, or from a saved formulation (see section 9).
 
 ## 3. Setting up your data
 
@@ -247,7 +248,7 @@ The base mix is shown first, then each scenario's cost, whether the mix changed,
 ## 9. Reports and downloads
 
 ### How do I get a report?
-Open a **saved** formulation on the Formulation page. A Report section appears with PDF, CSV and Excel downloads. The report is built from the saved version, so save your edits first.
+Open **Reports** in the menu, choose a saved formulation, and press Download PDF, Download CSV or Download Excel. You can also open a **saved** formulation on the Formulation page, where the same downloads appear. The report is built from the saved version, so save your edits first.
 
 ### What does a report contain?
 It restates the saved formulation and calculates nothing new. It includes quantities, inclusion percentages, prices, nutrient values, limits, the adequacy status, the total cost and cost per kg, the data source and verification status behind each value, and notes about anything that weakens the report. Examples are a draft or archived specification, values changed after saving, estimated or unverified data, or an incomplete cost. Every report ends with the safety notice. Missing values are shown as unknown or empty, never as zero.

@@ -90,7 +90,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/reports",
     label: "Reports",
     short: "Reports",
-    phase: 9,
+    phase: null,
     summary: "PDF, CSV and Excel formulation reports.",
   },
 ];

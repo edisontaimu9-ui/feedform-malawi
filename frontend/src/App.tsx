@@ -17,6 +17,7 @@ import { IngredientsPage } from "./features/ingredients/IngredientsPage";
 import { NewIngredientPage } from "./features/ingredients/NewIngredientPage";
 import { OptimiserPage } from "./features/optimiser/OptimiserPage";
 import { PearsonPage } from "./features/pearson/PearsonPage";
+import { ReportsPage } from "./features/reports/ReportsPage";
 import { SensitivityPage } from "./features/sensitivity/SensitivityPage";
 import { SpecificationsPage } from "./features/specifications/SpecificationsPage";
 import { SuppliersPage } from "./features/suppliers/SuppliersPage";
@@ -53,6 +54,7 @@ export function App() {
           <Route path="compare" element={<ComparePage />} />
           <Route path="optimiser" element={<OptimiserPage />} />
           <Route path="sensitivity" element={<SensitivityPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="specifications" element={<SpecificationsPage />} />
           <Route path="suppliers" element={<SuppliersPage />} />
           <Route path="data-sources" element={<DataSourcesPage />} />

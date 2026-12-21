@@ -449,3 +449,9 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - History is held on the screen only (leaving the page clears it); the last 3 answered exchanges are sent with a question.
 - Limitations: browser tests run with the assistant switched off, so a conversation is covered by component tests only.
 - Recommended next: 2E, the real model on the server.
+
+## Reports page (frontend)
+- Added: `frontend/src/features/reports/ReportsPage.tsx` at `/reports`: choose a saved formulation, then download its PDF report, CSV or Excel workbook (existing endpoints and `DownloadButtons`). The Reports menu entry no longer has a phase, so it is no longer shown as "planned"; the dashboard lists Reports under available modules and hides the "not built yet" list when nothing is planned. `tests/reports.test.tsx` added; the old placeholder test in `tests/App.test.tsx` replaced. `docs/USER_GUIDE.md` updated.
+- Not changed: backend, database, API, calculation and optimiser engines.
+- Tests: typecheck clean; 264 frontend tests pass.
+- Limitations: the page lists the 200 most recent saved formulations, as the other pages do. Not checked in a real browser or on a phone.
