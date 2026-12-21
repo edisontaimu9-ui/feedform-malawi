@@ -53,6 +53,37 @@ describe("the menu", () => {
   });
 });
 
+describe("the dashboard", () => {
+  const status = { "GET /meta/version": () => ({ version: "0.1.0", environment: "test" }), "GET /health/ready": () => ({ database: "ok", schema_revision: "0009" }) };
+
+  it.each(["viewer", "nutritionist"] as Role[])("%s: sees a welcome and no system status, and never asks for it", (role) => {
+    const calls = mockApi(status);
+    renderAs(role, "/");
+    expect(screen.getByRole("heading", { name: `Welcome, Test ${role}` })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "System status" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Schema revision")).not.toBeInTheDocument();
+    expect(calls.filter((c) => c.path.startsWith("/meta") || c.path.startsWith("/health"))).toEqual([]);
+  });
+
+  it("admin: sees the system status", async () => {
+    mockApi(status);
+    renderAs("admin", "/");
+    expect(await screen.findByRole("heading", { name: "System status" })).toBeInTheDocument();
+    expect(await screen.findByText("0009")).toBeInTheDocument();
+  });
+
+  it.each(ALL)("%s: links only to pages the role can use", (role) => {
+    mockApi(status);
+    renderAs(role, "/");
+    const where = screen.getByRole("heading", { name: "Where to go" }).closest("section")!;
+    const hrefs = Array.from(where.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/ingredients");
+    expect(hrefs).toContain("/reports");
+    expect(hrefs.includes("/users"), `Users for ${role}`).toBe(role === "admin");
+    expect(hrefs.includes("/audit"), `Audit for ${role}`).toBe(role === "admin");
+  });
+});
+
 describe("pages that need a role", () => {
   const cases: [string, Role, boolean][] = [
     ["/users", "viewer", false],
