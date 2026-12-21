@@ -443,3 +443,9 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - One intent (guide) only: no separate intent call. A question the search cannot match is refused without calling the model, and the model replies `NO_ANSWER` when the passages do not answer it. Intent choice comes with phases 3 and 4.
 - Limitations: tested against a fake model server only; Docker mount not run. The number check flags figures, it cannot tell whether a figure is used correctly.
 - Recommended next: 2D, chat screen.
+
+## Ask FeedForm: phase 2D: chat screen (built; real model NOT tested)
+- Added: `frontend/src/features/assistant/AssistantPage.tsx`, menu item for every role, `tests/assistant.test.tsx`; `/assistant` added to the browser tests' routes. User guide has an Ask FeedForm section. Database and API: unchanged.
+- History is held on the screen only (leaving the page clears it); the last 3 answered exchanges are sent with a question.
+- Limitations: browser tests run with the assistant switched off, so a conversation is covered by component tests only.
+- Recommended next: 2E, the real model on the server.

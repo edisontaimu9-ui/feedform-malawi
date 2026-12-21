@@ -710,3 +710,20 @@ export interface AuditEvent {
   ip_address: string | null;
   detail: Record<string, unknown> | null;
 }
+
+export interface AssistantHealth {
+  status: string;
+  model: string | null;
+}
+
+export interface AssistantTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AssistantAnswer {
+  status: "answered" | "no_answer";
+  answer: string;
+  sources: { document: string; heading: string }[];
+  unverified_numbers: string[];
+}

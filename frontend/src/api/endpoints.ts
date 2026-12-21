@@ -1,4 +1,7 @@
 import type {
+  AssistantAnswer,
+  AssistantHealth,
+  AssistantTurn,
   AuditEvent,
   AuthUser,
   Category,
@@ -43,6 +46,12 @@ import type {
 import { api, qs, request, requestFile, requestText } from "./client";
 
 export type ExportFormat = "csv" | "xlsx";
+
+export const assistantApi = {
+  health: () => api.get<AssistantHealth>("/assistant/health"),
+  ask: (question: string, history: AssistantTurn[]) =>
+    api.post<AssistantAnswer>("/assistant/chat", { question, history }),
+};
 
 export const referenceApi = {
   nutrients: () => api.get<Nutrient[]>("/nutrients"),

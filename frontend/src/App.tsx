@@ -4,6 +4,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
 import { NAV_ITEMS } from "./navigation";
 import { AccountPage } from "./features/auth/ChangePasswordPage";
+import { AssistantPage } from "./features/assistant/AssistantPage";
 import { AuditPage } from "./features/audit/AuditPage";
 import { UserPage } from "./features/users/UserPage";
 import { UsersPage } from "./features/users/UsersPage";
@@ -55,6 +56,7 @@ export function App() {
           <Route path="specifications" element={<SpecificationsPage />} />
           <Route path="suppliers" element={<SuppliersPage />} />
           <Route path="data-sources" element={<DataSourcesPage />} />
+          <Route path="assistant" element={<AssistantPage />} />
           <Route path="account" element={<AccountPage />} />
           <Route
             path="users"

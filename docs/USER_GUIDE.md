@@ -36,6 +36,7 @@ The menu only shows what your role can open. Buttons you are not allowed to use 
 | Optimiser | Find the cheapest mix that meets your limits. |
 | Compare | Compare 2 to 6 saved formulations. |
 | Sensitivity | Ask "what if?" of an earlier optimiser run. |
+| Ask FeedForm | Ask how to use the app. |
 | Users, Audit trail | Administrators only. |
 
 The Reports menu entry is a placeholder at the time of writing. Reports are downloaded from a saved formulation (see section 9).
@@ -252,6 +253,14 @@ Open a **saved** formulation on the Formulation page. A Report section appears w
 It restates the saved formulation and calculates nothing new. It includes quantities, inclusion percentages, prices, nutrient values, limits, the adequacy status, the total cost and cost per kg, the data source and verification status behind each value, and notes about anything that weakens the report. Examples are a draft or archived specification, values changed after saving, estimated or unverified data, or an incomplete cost. Every report ends with the safety notice. Missing values are shown as unknown or empty, never as zero.
 
 Other downloads: an optimiser run (CSV, Excel), a comparison, and a sensitivity analysis.
+
+## Ask FeedForm (help chat)
+
+### What can I ask?
+Questions about how to use the app. Open Ask FeedForm, type a question or tap a suggested one. Each answer lists the sections of the documentation it was given. It cannot see or change your data.
+
+### Is the conversation saved?
+No. It stays on the screen only and is cleared when you leave the page or choose Clear conversation. It may be switched off on your server.
 
 ## 10. Administrator pages
 

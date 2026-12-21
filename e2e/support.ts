@@ -24,6 +24,7 @@ export const ROUTES = [
   "/compare",
   "/optimiser",
   "/sensitivity",
+  "/assistant",
   "/account",
   "/users",
   "/audit",

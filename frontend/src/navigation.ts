@@ -70,6 +70,13 @@ export const NAV_ITEMS: NavItem[] = [
     phase: null,
     summary: "Test what price, availability, transport or limit changes do to the least-cost mix.",
   },
+  {
+    path: "/assistant",
+    label: "Ask FeedForm",
+    short: "Ask",
+    phase: null,
+    summary: "Questions about how to use the app.",
+  },
   { path: "/users", label: "Users", short: "Users", phase: null, summary: "People, roles and sign-ins.", minRole: "admin" },
   {
     path: "/audit",
