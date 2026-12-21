@@ -57,7 +57,7 @@ jobs:
   # Phase 10E: the real app (database, API, built web pages under the production security
   # policy) driven by a real browser. Slower than the jobs above, so it is a job of its own.
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: the browser and its system packages depend on the release
     needs: [backend, frontend]
     services:
       postgres:
@@ -100,6 +100,10 @@ jobs:
         run: |
           nohup uvicorn app.main:app --port 8000 > ../api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:8000/api/v1/health && break; sleep 1; done
+      # The runner lists Microsoft package sources that the browser does not need; when one
+      # refuses the request (403), apt fails and no test runs.
+      - name: Drop unused package sources
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
       - name: Install the browser
         working-directory: e2e
         run: npm ci && npx playwright install --with-deps chromium
