@@ -56,6 +56,16 @@ To go back: `git checkout <previous commit>` in the project folder and rebuild. 
 
 If every administrator password is lost, run the create-admin command again with a **new** username.
 
+## Adding the first two suppliers
+
+`python -m app.cli seed-suppliers` adds Ziweto Enterprise and Uwiza Feeding, using only what is printed on their price list and receipt. It adds no prices. It is safe to run twice: a supplier that is already there is left exactly as it is. Each addition is written to the audit trail as a change made by `cli`.
+
+```
+ssh -i <KEY> thanzi@<VM_IP> 'cd ~/projects/feedform-malawi && docker compose exec -T backend python -m app.cli seed-suppliers'
+```
+
+The town on the Uwiza receipt is cut off, so its district is blank: set it in Suppliers once confirmed. The Ziweto price list is for finished feed by the bag, so it is not loaded as ingredient prices.
+
 ## Check it
 
 ```

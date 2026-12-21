@@ -1,4 +1,5 @@
-"""Command line for the server: ``python -m app.cli create-admin`` (Phase 10B2b).
+"""Command line for the server: ``python -m app.cli create-admin`` (Phase 10B2b) and
+``python -m app.cli seed-suppliers``.
 
 There is no default account. The first administrator is made on purpose with this command, on the
 server, and can be made again to get back in if every administrator password is lost.
@@ -11,7 +12,7 @@ from collections.abc import Sequence
 
 from app.core.errors import AppError
 from app.db.session import get_session_factory
-from app.services import auth_service
+from app.services import auth_service, supplier_seed
 
 
 def create_admin(username: str | None, display_name: str | None) -> int:
@@ -35,13 +36,27 @@ def create_admin(username: str | None, display_name: str | None) -> int:
     return 0
 
 
+def seed_suppliers() -> int:
+    with get_session_factory()() as session:
+        created, skipped = supplier_seed.seed_suppliers(session)
+        session.commit()
+    for name in created:
+        print(f"Added supplier: {name}")
+    for name in skipped:
+        print(f"Already there, left as it is: {name}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     admin = commands.add_parser("create-admin", help="create an administrator account")
     admin.add_argument("--username")
     admin.add_argument("--display-name")
+    commands.add_parser("seed-suppliers", help="add Ziweto Enterprise and Uwiza Feeding")
     args = parser.parse_args(argv)
+    if args.command == "seed-suppliers":
+        return seed_suppliers()
     return create_admin(args.username, args.display_name)
 
 
