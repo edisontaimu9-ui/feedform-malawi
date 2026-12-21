@@ -49,6 +49,10 @@ function renderAt(path: string) {
 }
 
 /** Calls to a path, ignoring any query string. */
+/** Every Users screen also asks who is waiting for approval; these tests have nobody waiting. */
+const mockUsersApi = (routes: Record<string, Handler>) =>
+  mockApi({ "GET /account-requests": () => page([]), ...routes });
+
 const sent = (calls: ReturnType<typeof mockApi>, method: string, path: string) =>
   calls.filter((c) => c.method === method && c.path.split("?")[0] === path);
 
@@ -62,7 +66,7 @@ describe("users list", () => {
   ];
 
   it("shows each person with what is special about the account", async () => {
-    mockApi({ "GET /users": () => page(people) });
+    mockUsersApi({ "GET /users": () => page(people) });
     renderAt("/users");
     const amina = (await screen.findByText("Amina Banda")).closest("li") as HTMLElement;
     expect(within(amina).getByText("Nutritionist")).toBeInTheDocument();
@@ -80,13 +84,13 @@ describe("users list", () => {
   });
 
   it("links each person to their own page", async () => {
-    mockApi({ "GET /users": () => page(people) });
+    mockUsersApi({ "GET /users": () => page(people) });
     renderAt("/users");
     expect(await screen.findByRole("link", { name: "Binti Phiri" })).toHaveAttribute("href", "/users/6");
   });
 
   it("sends the search, role and status to the server", async () => {
-    const calls = mockApi({ "GET /users": () => page([]) });
+    const calls = mockUsersApi({ "GET /users": () => page([]) });
     const user = userEvent.setup();
     renderAt("/users");
     await screen.findByText("No users found.");
@@ -102,13 +106,13 @@ describe("users list", () => {
   });
 
   it("shows the server's error", async () => {
-    mockApi({ "GET /users": () => apiError(500, "INTERNAL_ERROR", "An unexpected error occurred") });
+    mockUsersApi({ "GET /users": () => apiError(500, "INTERNAL_ERROR", "An unexpected error occurred") });
     renderAt("/users");
     expect(await screen.findByRole("alert")).toHaveTextContent("An unexpected error occurred");
   });
 
   it("pages when there are more people than fit", async () => {
-    const calls = mockApi({ "GET /users": () => page(people, 120) });
+    const calls = mockUsersApi({ "GET /users": () => page(people, 120) });
     const user = userEvent.setup();
     renderAt("/users");
     await screen.findByText("Amina Banda");
@@ -121,7 +125,7 @@ describe("users list", () => {
 
 describe("new user", () => {
   const open = async (routes: Record<string, Handler> = {}) => {
-    const calls = mockApi({ "GET /users": () => page([record()]), ...routes });
+    const calls = mockUsersApi({ "GET /users": () => page([record()]), ...routes });
     const user = userEvent.setup();
     renderAt("/users");
     await screen.findByText("Amina Banda");
@@ -221,7 +225,7 @@ describe("one person", () => {
   });
 
   it("shows the person, and keeps Save off until something has changed", async () => {
-    mockApi(routes());
+    mockUsersApi(routes());
     const user = userEvent.setup();
     renderAt("/users/5");
     expect(await screen.findByRole("heading", { name: "Amina Banda" })).toBeInTheDocument();
@@ -235,7 +239,7 @@ describe("one person", () => {
   it("sends only what was changed", async () => {
     // Like the real server, this one remembers a saved change and says so in its next answer.
     let current = record();
-    const calls = mockApi(
+    const calls = mockUsersApi(
       routes({
         "GET /users/\\d+": () => current,
         "PATCH /users/\\d+": (_url, init) => {
@@ -260,7 +264,7 @@ describe("one person", () => {
   });
 
   it("shows the server's refusal and leaves the page as it was", async () => {
-    mockApi(
+    mockUsersApi(
       routes({ "PATCH /users/\\d+": () => apiError(409, "CONFLICT", "This is the last active administrator; make another person an administrator first") }, record({ role: "admin" })),
     );
     const user = userEvent.setup();
@@ -272,7 +276,7 @@ describe("one person", () => {
   });
 
   it("asks before deactivating, and then deactivates", async () => {
-    const calls = mockApi(routes());
+    const calls = mockUsersApi(routes());
     const user = userEvent.setup();
     renderAt("/users/5");
     await user.click(await screen.findByRole("button", { name: "Deactivate" }));
@@ -284,7 +288,7 @@ describe("one person", () => {
   });
 
   it("can be cancelled before deactivating", async () => {
-    const calls = mockApi(routes());
+    const calls = mockUsersApi(routes());
     const user = userEvent.setup();
     renderAt("/users/5");
     await user.click(await screen.findByRole("button", { name: "Deactivate" }));
@@ -294,7 +298,7 @@ describe("one person", () => {
   });
 
   it("reactivates an inactive account without a question", async () => {
-    const calls = mockApi(routes({}, record({ is_active: false })));
+    const calls = mockUsersApi(routes({}, record({ is_active: false })));
     const user = userEvent.setup();
     renderAt("/users/5");
     expect(await screen.findByText("Inactive")).toBeInTheDocument();
@@ -305,14 +309,14 @@ describe("one person", () => {
   });
 
   it("offers to unlock only a locked account", async () => {
-    mockApi(routes());
+    mockUsersApi(routes());
     renderAt("/users/5");
     await screen.findByRole("heading", { name: "Amina Banda" });
     expect(screen.queryByRole("button", { name: "Unlock" })).not.toBeInTheDocument();
   });
 
   it("unlocks a locked account", async () => {
-    const calls = mockApi(routes({}, record({ is_locked: true, locked_until: "2026-12-20T10:00:00Z" })));
+    const calls = mockUsersApi(routes({}, record({ is_locked: true, locked_until: "2026-12-20T10:00:00Z" })));
     const user = userEvent.setup();
     renderAt("/users/5");
     expect(await screen.findByText(/Locked after too many wrong passwords until/)).toBeInTheDocument();
@@ -323,7 +327,7 @@ describe("one person", () => {
 
   describe("resetting the password", () => {
     it("sends the new temporary password, says so, and empties the box", async () => {
-      const calls = mockApi(routes());
+      const calls = mockUsersApi(routes());
       const user = userEvent.setup();
       renderAt("/users/5");
       const box = await screen.findByLabelText(/^New temporary password/);
@@ -335,7 +339,7 @@ describe("one person", () => {
     });
 
     it("keeps what was typed when the server refuses the password", async () => {
-      mockApi(
+      mockUsersApi(
         routes({
           "POST /users/\\d+/reset-password": () =>
             apiError(422, "DOMAIN_RULE_VIOLATION", "Password must be at least 12 characters", [
@@ -353,7 +357,7 @@ describe("one person", () => {
     });
 
     it("keeps the button off while the box is empty", async () => {
-      mockApi(routes());
+      mockUsersApi(routes());
       renderAt("/users/5");
       expect(await screen.findByRole("button", { name: "Reset password" })).toBeDisabled();
     });
@@ -361,7 +365,7 @@ describe("one person", () => {
 
   describe("one's own account", () => {
     it("is marked as one's own, with no administrator reset (the server refuses it too)", async () => {
-      mockApi(routes({}, record({ id: 1, username: "test.admin", display_name: "Test admin", role: "admin" })));
+      mockUsersApi(routes({}, record({ id: 1, username: "test.admin", display_name: "Test admin", role: "admin" })));
       renderAt("/users/1");
       await screen.findByRole("heading", { name: "Test admin" });
       expect(screen.getAllByText(/This is your own account/).length).toBeGreaterThan(0);
@@ -371,7 +375,7 @@ describe("one person", () => {
     });
 
     it("warns before one's own role is changed", async () => {
-      mockApi(routes({}, record({ id: 1, username: "test.admin", display_name: "Test admin", role: "admin" })));
+      mockUsersApi(routes({}, record({ id: 1, username: "test.admin", display_name: "Test admin", role: "admin" })));
       const user = userEvent.setup();
       renderAt("/users/1");
       await user.selectOptions(await screen.findByLabelText(/^Role/), "nutritionist");
@@ -379,7 +383,7 @@ describe("one person", () => {
     });
 
     it("does not warn about somebody else's role", async () => {
-      mockApi(routes());
+      mockUsersApi(routes());
       const user = userEvent.setup();
       renderAt("/users/5");
       await user.selectOptions(await screen.findByLabelText(/^Role/), "viewer");
@@ -389,7 +393,7 @@ describe("one person", () => {
 
   describe("sign-ins", () => {
     it("lists them with a plain device name and whether each is still live", async () => {
-      mockApi(
+      mockUsersApi(
         routes({
           "GET /users/\\d+/sessions": () => [
             session({ id: 3 }),
@@ -412,7 +416,7 @@ describe("one person", () => {
     });
 
     it("ends them all, after asking", async () => {
-      const calls = mockApi(routes());
+      const calls = mockUsersApi(routes());
       const user = userEvent.setup();
       renderAt("/users/5");
       await user.click(await screen.findByRole("button", { name: "Sign out everywhere" }));
@@ -424,13 +428,13 @@ describe("one person", () => {
     });
 
     it("has nothing to end when no sign-in is live", async () => {
-      mockApi(routes({ "GET /users/\\d+/sessions": () => [session({ is_active: false, revoked_at: "2026-12-17T08:00:00Z" })] }));
+      mockUsersApi(routes({ "GET /users/\\d+/sessions": () => [session({ is_active: false, revoked_at: "2026-12-17T08:00:00Z" })] }));
       renderAt("/users/5");
       expect(await screen.findByRole("button", { name: "Sign out everywhere" })).toBeDisabled();
     });
 
     it("says when there are none", async () => {
-      mockApi(routes({ "GET /users/\\d+/sessions": () => [] }));
+      mockUsersApi(routes({ "GET /users/\\d+/sessions": () => [] }));
       renderAt("/users/5");
       expect(await screen.findByText("No sign-ins recorded.")).toBeInTheDocument();
     });
@@ -438,14 +442,14 @@ describe("one person", () => {
 
   describe("a person who is not there", () => {
     it("says so for an unknown id, with a way back", async () => {
-      mockApi(routes({ "GET /users/\\d+": () => apiError(404, "NOT_FOUND", "User not found") }));
+      mockUsersApi(routes({ "GET /users/\\d+": () => apiError(404, "NOT_FOUND", "User not found") }));
       renderAt("/users/99");
       expect(await screen.findByRole("alert")).toHaveTextContent("User not found");
       expect(screen.getByRole("link", { name: "← Users" })).toHaveAttribute("href", "/users");
     });
 
     it("does not ask the server about an id that is not a number", async () => {
-      const calls = mockApi(routes());
+      const calls = mockUsersApi(routes());
       renderAt("/users/abc");
       expect(await screen.findByRole("alert")).toHaveTextContent("User not found");
       expect(calls.filter((c) => c.path.startsWith("/users/"))).toEqual([]);

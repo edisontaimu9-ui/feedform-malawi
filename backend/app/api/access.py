@@ -37,6 +37,7 @@ PUBLIC_ROUTES = frozenset(
         ("GET", "/health/ready"),
         ("GET", "/meta/version"),
         ("POST", "/auth/login"),
+        ("POST", "/auth/register"),
     }
 )
 # Routes for any signed-in person, whatever their role, including one who must still change a

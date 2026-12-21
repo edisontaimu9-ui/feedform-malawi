@@ -36,6 +36,7 @@ Public (no login): `GET /health`, `GET /health/ready`, `GET /meta/version`, `POS
 | Method | Path | Role |
 |---|---|---|
 | POST | `/auth/login` | public. Body `username`, `password`. 200 sets the cookie and returns the user; 401 for a wrong name or password; 423 while locked; 429 when one address fails too often |
+| POST | `/auth/register` | public. Body `username`, `display_name`, `password`. **201** `{status: "pending", message}`: a request is recorded and **no account is made**. 409 for a name that is taken or already waiting; 422 for a bad name or password; 429 after 5 asks an hour from one address, or when 100 requests are waiting |
 | POST | `/auth/logout` | any signed-in user |
 | GET | `/auth/me` | any signed-in user (name, role, `must_change_password`) |
 | POST | `/auth/change-password` | any signed-in user. Body `current_password`, `new_password`. Ends the other sessions |
@@ -44,6 +45,9 @@ Public (no login): `GET /health`, `GET /health/ready`, `GET /meta/version`, `POS
 | POST | `/users/{id}/reset-password` | admin. Sets a temporary password and `must_change_password` |
 | POST | `/users/{id}/unlock` | admin |
 | GET, DELETE | `/users/{id}/sessions` | admin |
+| GET | `/account-requests` | admin. Waiting requests by default (`status` = `pending`, `approved`, `rejected`, `all`), oldest first |
+| POST | `/account-requests/{id}/approve` | admin. Body `{role}`. Makes the account with that role and the password the person chose (no temporary password) |
+| POST | `/account-requests/{id}/reject` | admin. Throws away the stored password hash; the name may ask again |
 | GET | `/audit-events` | admin. Paged, newest first, filter by user, event, date |
 
 The last active administrator cannot be deactivated or demoted (409). That covers the person themselves: an administrator who is the last one cannot step down.
@@ -115,3 +119,13 @@ The last active administrator cannot be deactivated or demoted (409). That cover
 
 ## Not included
 Sign-in by e-mail link or a phone number, two-factor codes, password-reset by e-mail (an administrator resets passwords), single sign-on, and per-record ownership (a nutritionist may change any record).
+
+## Asking for an account, approved by an administrator (migration 0009)
+
+- **A request is not an account.** `POST /auth/register` only inserts a row in `account_requests`. The person has no row in `users`, so nothing about a waiting request can sign in, and sign-in gives the same "Username or password is incorrect" it gives for any unknown name.
+- **The applicant never chooses the role.** The request has no role field (an extra field is a 422). The administrator picks it on approval; the screen starts at `viewer`. Nobody can become a nutritionist or administrator without an administrator doing it.
+- **The password the person chose is kept as a scrypt hash only while the request waits.** Approval copies the hash to the new account with `must_change_password` off (the person already chose their own password, so there is no temporary one to hand over). Approval and rejection both clear the hash from the request; the table refuses a decided request that still holds one, and a waiting request without one.
+- **Limits, because the form is public:** 5 asks an hour from one address (a refused ask, such as a taken name, counts, so probing names is limited too; counted from the audit trail like the sign-in limit), and no new requests while 100 are waiting. A name that is taken or already waiting gets 409 "That username is not available": unlike sign-in this does tell a stranger that the name exists, which is the price of letting people pick a name; the limit above bounds how fast it can be used for that. One waiting request per name is enforced by a partial unique index; a rejected name may ask again.
+- **Audit events:** `account_requested`, `account_request_refused` (detail `reason`), `account_approved` (detail `role`, `by`, `account_request_id`) and `account_rejected`. The password is never written to the trail.
+- **Screens:** "Request an account" on the sign-in page (with a repeated password); "Account requests" above the user list for administrators, with a role box and Approve / Reject (rejection asks first). The section is hidden when nobody is waiting.
+- **Not included:** e-mail or other notice to the person (they are told on screen that an administrator must approve, and the administrator tells them), reasons for rejection, and expiry of old waiting requests.

@@ -13,6 +13,10 @@ export const EVENT_LABELS: Record<string, string> = {
   password_reset: "Password reset",
   account_unlocked: "Account unlocked",
   sessions_revoked: "Sign-ins ended",
+  account_requested: "Account requested",
+  account_request_refused: "Account request refused",
+  account_approved: "Account approved",
+  account_rejected: "Account request rejected",
   data_changed: "Data changed",
 };
 
@@ -62,6 +66,10 @@ export function describeEvent(e: AuditEvent): string {
       return typeof detail.count === "number" ? `${detail.count} sign-in(s) ended` : "";
     case "password_reset":
       return typeof detail.sessions_revoked === "number" ? `${detail.sessions_revoked} sign-in(s) ended` : "";
+    case "account_approved":
+      return typeof detail.role === "string" ? `role: ${detail.role}` : "";
+    case "account_request_refused":
+      return typeof detail.reason === "string" ? detail.reason.replace(/_/g, " ") : "";
     case "account_unlocked":
       return detail.was_locked === false ? "was not locked, wrong attempts cleared" : "";
     default:

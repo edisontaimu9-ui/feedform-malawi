@@ -9,6 +9,7 @@ import { StatusPill } from "../../components/StatusPill";
 import { useApi } from "../../hooks/useApi";
 import type { UserRecord } from "../../types/api";
 import { formatDateTime } from "../../utils/format";
+import { AccountRequests } from "./AccountRequests";
 import { NewUserForm } from "./NewUserForm";
 
 const PAGE_SIZE = 50;
@@ -62,6 +63,8 @@ export function UsersPage() {
           }}
         />
       )}
+
+      <AccountRequests onApproved={list.reload} />
 
       <section className="card">
         <div className="filters">

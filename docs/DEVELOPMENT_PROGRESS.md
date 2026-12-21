@@ -455,3 +455,11 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - Not changed: backend, database, API, calculation and optimiser engines.
 - Tests: typecheck clean; 264 frontend tests pass.
 - Limitations: the page lists the 200 most recent saved formulations, as the other pages do. Not checked in a real browser or on a phone.
+
+## Account requests: ask for an account, administrator approves (built; not yet run on the server)
+- Added: migration 0009 (`account_requests`), `POST /auth/register` (public), `GET /account-requests`, `POST /account-requests/{id}/approve` and `/reject` (admin), `services/account_request_service.py`, audit events `account_requested`, `account_request_refused`, `account_approved`, `account_rejected`. Frontend: "Request an account" on the sign-in page, "Account requests" on the Users page, audit labels. Docs: AUTHENTICATION.md, API.md, DATABASE.md, USER_GUIDE.md.
+- Decisions: a request is not an account (no row in `users` until approved); the applicant cannot ask for a role; the administrator picks it (starts at viewer); the person's chosen password is kept as a hash only while waiting; limits of 5 asks an hour per address and 100 waiting; a taken name is reported as not available (this reveals that the name exists, bounded by the limit).
+- Tests: `tests/integration/test_account_requests.py`, `frontend/tests/account-requests.test.tsx`; the access test's route table and the schema revision (now 0009) updated.
+- Not changed: login, sessions, roles, calculation and optimiser engines.
+- Limitations: no notice to the applicant when they are approved; no expiry of old requests; no reason for a rejection. Not checked in a real browser or on the server.
+- Rollout: the backend image must be rebuilt (new migration, runs on start).

@@ -672,6 +672,23 @@ export interface UserRecord {
   updated_at: string;
 }
 
+/** One request for an account. The server never sends the password the person chose. */
+export interface AccountRequest {
+  id: number;
+  username: string;
+  display_name: string;
+  status: "pending" | "approved" | "rejected";
+  requested_at: string;
+  decided_at: string | null;
+  decided_by_id: number | null;
+  decided_role: Role | null;
+}
+
+export interface RegistrationReceived {
+  status: string;
+  message: string;
+}
+
 export interface UserCreate {
   username: string;
   display_name: string;

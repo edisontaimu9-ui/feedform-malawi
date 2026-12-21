@@ -22,6 +22,11 @@ USER_UPDATED = "user_updated"
 PASSWORD_RESET = "password_reset"
 ACCOUNT_UNLOCKED = "account_unlocked"
 SESSIONS_REVOKED = "sessions_revoked"
+# Asking for an account, and what an administrator decides about it.
+ACCOUNT_REQUESTED = "account_requested"
+ACCOUNT_REQUEST_REFUSED = "account_request_refused"
+ACCOUNT_APPROVED = "account_approved"
+ACCOUNT_REJECTED = "account_rejected"
 
 
 def record(

@@ -62,6 +62,59 @@ class User(TimestampMixin, Base):
     )
 
 
+class AccountRequest(Base):
+    """Somebody asked for an account and is waiting for an administrator to decide.
+
+    Nothing here can sign in: the person has no row in `users` until an administrator approves
+    the request. The password the person chose is kept only as a hash, only while the request is
+    pending, and is copied to the new account on approval or thrown away on rejection.
+    """
+
+    __tablename__ = "account_requests"
+    __table_args__ = (
+        CheckConstraint(
+            _in_list("status", ("pending", "approved", "rejected")), name="status_valid"
+        ),
+        CheckConstraint("char_length(username) BETWEEN 3 AND 60", name="username_length"),
+        CheckConstraint("username = lower(username)", name="username_lowercase"),
+        CheckConstraint("char_length(display_name) BETWEEN 1 AND 100", name="display_name_length"),
+        CheckConstraint(
+            "decided_role IS NULL OR " + _in_list("decided_role", ROLES), name="decided_role_valid"
+        ),
+        # A pending request carries the hash; a decided one does not.
+        CheckConstraint(
+            "(status = 'pending') = (password_hash IS NOT NULL)", name="hash_only_while_pending"
+        ),
+        CheckConstraint(
+            "(status = 'pending') = (decided_at IS NULL)", name="decided_when_not_pending"
+        ),
+        # One open request per name; a rejected name may ask again.
+        Index(
+            "uq_account_requests_pending_username",
+            "username",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index("ix_account_requests_status_requested_at", "status", "requested_at"),
+        Index("ix_account_requests_decided_by_id", "decided_by_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(60))
+    display_name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    status: Mapped[str] = mapped_column(String(10), default="pending", server_default="pending")
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_role: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
+
 class UserSession(Base):
     __tablename__ = "user_sessions"
     __table_args__ = (

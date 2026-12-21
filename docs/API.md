@@ -167,6 +167,7 @@ Cookie session, three roles (`viewer`, `nutritionist`, `admin`) and an admin-onl
 
 | Method | Path | Answers |
 |---|---|---|
+| POST | `/auth/register` | Public. Body `{"username", "display_name", "password"}`. **201** `{status: "pending", message}`: a request for an account is recorded; no account exists until an administrator approves it (`/account-requests`, admin only: `GET`, `POST /{id}/approve` with `{role}`, `POST /{id}/reject`). **409** if the name is taken or waiting, **422** for a bad name or password or any other field (a role cannot be asked for), **429** after 5 asks an hour from one address. |
 | POST | `/auth/login` | Body `{"username", "password"}`. **200** the person `{id, username, display_name, role, must_change_password}` and a `feedform_session` cookie (HttpOnly, SameSite=Strict, `Path=/api`, `Secure` in production). **401** `NOT_AUTHENTICATED` for a wrong password, an unknown name or a deactivated account (one message for all three). **423** `ACCOUNT_LOCKED` with `Retry-After` (seconds). **429** `TOO_MANY_ATTEMPTS` with `Retry-After`. **422** for a malformed body. |
 | POST | `/auth/logout` | **204**, ends this session and clears the cookie. 401 when not signed in. |
 | GET | `/auth/me` | **200** the signed-in person; **401** `NOT_AUTHENTICATED` when there is no valid session. |

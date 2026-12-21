@@ -2,8 +2,14 @@ from fastapi import APIRouter, Response
 
 from app.api.deps import AuthDep, ClientDep, DbSession
 from app.core.config import get_settings
-from app.schemas.auth import AuthUser, ChangePasswordRequest, LoginRequest
-from app.services import auth_service
+from app.schemas.auth import (
+    AuthUser,
+    ChangePasswordRequest,
+    LoginRequest,
+    RegisterRequest,
+    RegistrationReceived,
+)
+from app.services import account_request_service, auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -27,6 +33,17 @@ def login(
         secure=get_settings().cookie_secure,
     )
     return AuthUser.model_validate(user)
+
+
+@router.post("/register", response_model=RegistrationReceived, status_code=201)
+def register(body: RegisterRequest, session: DbSession, client: ClientDep) -> RegistrationReceived:
+    """Ask for an account. Public, but it only adds a request: nobody can sign in until an
+    administrator approves it."""
+    account_request_service.register(
+        session, body.username, body.display_name, body.password, client
+    )
+    session.commit()
+    return RegistrationReceived(status="pending", message=account_request_service.RECEIVED_MESSAGE)
 
 
 @router.post("/logout", status_code=204, response_class=Response)

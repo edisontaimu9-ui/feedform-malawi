@@ -23,7 +23,7 @@ RUNS = f"{API}/optimisations"
 # Tables the tests write to. The reference tables (nutrients, currencies, stages ...) are seeded
 # by the migrations and are never touched.
 WRITTEN = (
-    "audit_events, user_sessions, users, optimisation_runs, formulation_nutrient_results, "
+    "audit_events, user_sessions, account_requests, users, optimisation_runs, formulation_nutrient_results, "
     "formulation_ingredients, formulations, specification_requirements, "
     "nutritional_specifications, supplier_ingredient_prices, ingredient_nutrient_values, "
     "ingredients, suppliers, data_sources"

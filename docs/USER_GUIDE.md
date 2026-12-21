@@ -7,7 +7,10 @@ This guide explains how to use FeedForm Malawi to formulate poultry feed. It des
 ## 1. Signing in and your role
 
 ### How do I sign in?
-Open the app and enter your username and password. Accounts are made by an administrator. If you cannot sign in, ask them.
+Open the app and enter your username and password. If you do not have an account, choose Request an account on the sign-in page (see the next question). If you cannot sign in, ask an administrator.
+
+### How do I ask for an account?
+On the sign-in page choose **Request an account**, enter a username, your name and a password (twice), and send the request. You cannot choose your role. An administrator reviews the request, chooses your role and approves it. Until then you cannot sign in, and sign-in will say the username or password is incorrect. Once approved, sign in with the password you chose. If the username is not available, choose another.
 
 ### What is a temporary password?
 A new account starts with a temporary password. The first time you sign in you must choose your own password before you can continue.
@@ -266,7 +269,7 @@ No. It stays on the screen only and is cleared when you leave the page or choose
 ## 10. Administrator pages
 
 ### Users
-Administrators create people and set their display name and role. On a person's page they can deactivate the account (the person is signed out everywhere and cannot sign in until it is reactivated), reset the password to a new temporary password that the administrator passes on, see the person's sign-ins, and sign them out everywhere.
+Administrators create people and set their display name and role. People who ask for an account on the sign-in page appear in **Account requests** at the top of the Users page. For each one the administrator chooses the role (it starts at Viewer) and presses Approve, or rejects the request. A rejected person can ask again. On a person's page they can deactivate the account (the person is signed out everywhere and cannot sign in until it is reactivated), reset the password to a new temporary password that the administrator passes on, see the person's sign-ins, and sign them out everywhere.
 
 ### Audit trail
 A record of who did what and when. It records successful changes made by nutritionists and administrators.

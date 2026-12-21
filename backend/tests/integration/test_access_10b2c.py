@@ -32,6 +32,7 @@ ROUTE_ROLES: dict[tuple[str, str], str] = {
     ("GET", "/health/ready"): PUBLIC,
     ("GET", "/meta/version"): PUBLIC,
     ("POST", "/auth/login"): PUBLIC,
+    ("POST", "/auth/register"): PUBLIC,
     ("POST", "/auth/logout"): SIGNED_IN,
     ("GET", "/auth/me"): SIGNED_IN,
     ("POST", "/auth/change-password"): SIGNED_IN,
@@ -113,6 +114,9 @@ ROUTE_ROLES: dict[tuple[str, str], str] = {
     ("POST", "/users/{user_id}/unlock"): A,
     ("GET", "/users/{user_id}/sessions"): A,
     ("DELETE", "/users/{user_id}/sessions"): A,
+    ("GET", "/account-requests"): A,
+    ("POST", "/account-requests/{request_id}/approve"): A,
+    ("POST", "/account-requests/{request_id}/reject"): A,
 }
 ROLES = (V, N, A)
 SAFE = {"GET", "HEAD", "OPTIONS"}

@@ -43,6 +43,32 @@ class UserUpdate(BaseModel):
         return self
 
 
+RequestStatus = Literal["pending", "approved", "rejected", "all"]
+
+
+class AccountRequestOut(BaseModel):
+    """One request for an account. The password the person chose is never part of it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    display_name: str
+    status: str
+    requested_at: datetime
+    decided_at: datetime | None
+    decided_by_id: int | None
+    decided_role: str | None
+
+
+class ApproveRequest(BaseModel):
+    """The role the new account starts with, chosen by the administrator."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Role
+
+
 class PasswordReset(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

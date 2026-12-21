@@ -1,4 +1,5 @@
 import type {
+  AccountRequest,
   AssistantAnswer,
   AssistantHealth,
   AssistantTurn,
@@ -23,6 +24,8 @@ import type {
   OptimiseRequest,
   PearsonRequest,
   PearsonResult,
+  RegistrationReceived,
+  Role,
   NutrientValue,
   Page,
   Price,
@@ -192,6 +195,15 @@ export const authApi = {
   me: () => api.get<AuthUser>("/auth/me"),
   changePassword: (current_password: string, new_password: string) =>
     api.post<void>("/auth/change-password", { current_password, new_password }),
+  /** Ask for an account. Nothing is created until an administrator approves. */
+  register: (username: string, display_name: string, password: string) =>
+    api.post<RegistrationReceived>("/auth/register", { username, display_name, password }),
+};
+
+export const accountRequestApi = {
+  list: (status = "pending") => api.get<Page<AccountRequest>>(`/account-requests${qs({ status, page_size: 100 })}`),
+  approve: (id: number, role: Role) => api.post<AccountRequest>(`/account-requests/${id}/approve`, { role }),
+  reject: (id: number) => api.post<AccountRequest>(`/account-requests/${id}/reject`),
 };
 
 export interface UserQuery {

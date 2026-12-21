@@ -11,6 +11,22 @@ class LoginRequest(BaseModel):
     password: Annotated[str, Field(min_length=1, max_length=1024)]
 
 
+class RegisterRequest(BaseModel):
+    """Somebody asks for an account. Nothing is created until an administrator approves."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: Annotated[str, Field(min_length=1, max_length=60)]
+    display_name: Annotated[str, Field(min_length=1, max_length=100)]
+    # The password the person wants to use. Checked against the password rules, never echoed.
+    password: Annotated[str, Field(min_length=1, max_length=1024)]
+
+
+class RegistrationReceived(BaseModel):
+    status: str
+    message: str
+
+
 class ChangePasswordRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
