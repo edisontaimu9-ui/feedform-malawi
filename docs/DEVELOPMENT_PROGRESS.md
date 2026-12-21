@@ -430,3 +430,9 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - Not changed: application code, tests, database.
 - Limitations: checked by reading the code, not by clicking through the running app. The Reports menu entry is still a placeholder although report downloads exist on the Formulation page.
 - Recommended next: 2B, keyword retrieval over the guide and methodology.
+
+## Ask FeedForm: phase 2B: documentation search (built; not yet used by the app)
+- Added: `backend/app/assistant/retrieval.py` (passages by heading, BM25-style keyword ranking in memory) and `tests/unit/test_assistant_retrieval.py` with a fixed question set.
+- Indexed: `USER_GUIDE.md` and `FORMULATION_METHODOLOGY.md` only. No model call, endpoint, dependency or database change.
+- Limitations: keywords only, so synonyms can miss; the right section is within the first four results, not always first. The container cannot read `docs/` yet (2C).
+- Recommended next: 2C, the chat endpoint for guide questions.

@@ -95,3 +95,5 @@ Phase 2 is delivered in small steps. Each step is reported and waits for approva
 | 2E | Manual run against the real model, model comparison on the same questions, Phase 2 report. | Yes |
 
 The assistant stays off by default until 2E passes on the server.
+
+Note for 2C: the backend image is built from `backend/` only, so it cannot see `docs/`. 2C must make the two indexed documents readable in the container.
