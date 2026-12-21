@@ -96,4 +96,4 @@ Phase 2 is delivered in small steps. Each step is reported and waits for approva
 
 The assistant stays off by default until 2E passes on the server.
 
-Note for 2C: the backend image is built from `backend/` only, so it cannot see `docs/`. 2C must make the two indexed documents readable in the container.
+Note for 2C: the backend image is built from `backend/` only, so it cannot see `docs/`. 2C does this by mounting `docs/` read-only at `/docs` in `docker-compose.yml`.

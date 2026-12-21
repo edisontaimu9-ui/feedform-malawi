@@ -35,6 +35,9 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-}
+    # Ask FeedForm quotes two files from here. Read-only.
+    volumes:
+      - ./docs:/docs:ro
     depends_on:
       db:
         condition: service_healthy

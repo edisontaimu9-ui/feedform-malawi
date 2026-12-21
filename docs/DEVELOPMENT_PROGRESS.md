@@ -436,3 +436,10 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - Indexed: `USER_GUIDE.md` and `FORMULATION_METHODOLOGY.md` only. No model call, endpoint, dependency or database change.
 - Limitations: keywords only, so synonyms can miss; the right section is within the first four results, not always first. The container cannot read `docs/` yet (2C).
 - Recommended next: 2C, the chat endpoint for guide questions.
+
+## Ask FeedForm: phase 2C: chat endpoint for guide questions (built; real model NOT tested)
+- Added: `POST /assistant/chat` (viewer), `assistant/{service,prompts,limits}.py`, `tests/integration/test_assistant_chat_phase2c.py`. `docker-compose.yml` mounts `docs/` read-only. Database: none.
+- Limits: 10 questions a minute per person, 2 model calls at once; held in memory, so they assume one API process.
+- One intent (guide) only: no separate intent call. A question the search cannot match is refused without calling the model, and the model replies `NO_ANSWER` when the passages do not answer it. Intent choice comes with phases 3 and 4.
+- Limitations: tested against a fake model server only; Docker mount not run. The number check flags figures, it cannot tell whether a figure is used correctly.
+- Recommended next: 2D, chat screen.

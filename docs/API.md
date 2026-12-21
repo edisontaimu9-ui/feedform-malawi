@@ -199,3 +199,10 @@ Audit event names: `login`, `login_failed`, `account_locked`, `logout`, `passwor
 
 ## Ask FeedForm (phase 1)
 `GET /assistant/health` (viewer): `{"status": ..., "model": ...}`, always 200. Status is one of `ok`, `disabled`, `not_configured`, `unreachable`, `timeout`, `auth_failed`, `server_error`, `invalid_response`, `model_missing`. The model server's address and key are never returned.
+
+## Ask FeedForm (phase 2C)
+`POST /assistant/chat` (viewer, needs `X-FeedForm-Client: 1`). Body: `{question, history?}`; the question is 1 to 500 characters, history at most 6 `{role: user|assistant, content}` entries of up to 1500 characters.
+
+**200** `{status, answer, sources, unverified_numbers}`. `status` is `answered` or `no_answer`; `sources` are `{document, heading}` of the passages given to the model; `unverified_numbers` lists figures in the answer that are in neither those passages nor the question.
+
+**429** `ASSISTANT_BUSY` (more than 10 questions in a minute from one person, or 2 model calls already in progress), with `Retry-After`. **503** when switched off or the model or documents cannot be read. Questions and answers are not stored or logged.
