@@ -290,7 +290,7 @@ While a file is being prepared the buttons are disabled and one says "Preparing�
 - Before real use: as for Phases 7 and 8. A report only restates what was entered, so prices, nutrient values and the specification must be entered, sourced and reviewed first; the PDF carries the safety notice and is not a substitute for professional review.
 - Recommended next: Phase 10, quality assurance, security, performance and deployment documentation (AGENT.md section 6).
 
-## Phase 10 — Quality assurance and deployment: IN PROGRESS
+## Phase 10 — Quality assurance and deployment: DELIVERED (awaiting owner review)
 
 Steps: 10A baseline · 10B security review · **10B2 login and roles (a to f, added after 10B at the owner's request)** · 10C mathematical validation · 10D database and integration · 10E browser and responsive tests · 10F performance · 10G deployment documentation · 10H phase report.
 
@@ -416,3 +416,7 @@ Steps: **10B2a** design and database (done) · **10B2b** login core (done) (pass
 - Checked: the dump and restore commands against a local PostgreSQL, with a stand-in for `docker compose`.
 - Limitations: not run with Docker or on the VM; the nightly job is not installed (owner's step); no automatic off-machine copy; container log size is not capped.
 - Recommended next: 10H, phase report.
+
+## Phase 10 — 10H: phase report
+
+**10H delivered (docs only):** `docs/PHASE_10_REPORT.md`; outdated status lines corrected in `README.md` and five documents.

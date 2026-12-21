@@ -1,6 +1,6 @@
 # FeedForm Malawi — Formulation Methodology
 
-Status: section 1 implemented and verified (Phase 3, stages 3A and 3B); other sections are planned and are finalised in the phase named.
+Status: Phases 0 to 10 delivered; see DEVELOPMENT_PROGRESS.md for what is current. Some wording below dates from the design stage.
 
 ## 1. Weighted-average composition (Phase 3)
 For nutrient n over ingredients i with quantity q_i (kg) and nutrient value v_in (as-fed, in the nutrient's unit):

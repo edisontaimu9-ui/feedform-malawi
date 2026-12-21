@@ -1,6 +1,6 @@
 # FeedForm Malawi — API Design
 
-Status: Phase 1, Phase 2 and Phase 3B endpoints implemented; later phases are design only. Base path `/api/v1`. JSON. OpenAPI served by FastAPI at `/docs` (non-production).
+Status: Phases 0 to 10 delivered; see DEVELOPMENT_PROGRESS.md for what is current. Some wording below dates from the design stage.
 
 ## 1. Conventions
 - **Versioning**: URL prefix `/api/v1`. Breaking changes → `/api/v2`.

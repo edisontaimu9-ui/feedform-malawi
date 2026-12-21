@@ -1,6 +1,6 @@
 # FeedForm Malawi — Database Design
 
-Status: Phase 1 and Phase 2 tables implemented (see §2a and §2b); remaining tables are design only. Implemented as SQLAlchemy models + Alembic migrations in Phase 1 (core) and Phases 2/6/7/8 (as features arrive). PostgreSQL. All tables: `id` (bigint identity PK), `created_at`, `updated_at`; soft-delete (`is_active`) where history matters.
+Status: Phases 0 to 10 delivered; see DEVELOPMENT_PROGRESS.md for what is current. Some wording below dates from the design stage.
 
 ## 1. Entity-relationship overview
 ```

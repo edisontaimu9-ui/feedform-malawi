@@ -1,6 +1,6 @@
 # FeedForm Malawi — Testing Strategy
 
-Status: Phase 1 suites in place (backend pytest, frontend Vitest).
+Status: Phases 0 to 10 delivered; see DEVELOPMENT_PROGRESS.md for what is current. Some wording below dates from the design stage.
 
 ## Principles
 Every important calculation has automated tests; mathematical accuracy over UI polish; no phase is "complete" without its tests passing and reported.

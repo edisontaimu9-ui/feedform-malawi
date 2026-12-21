@@ -1,6 +1,6 @@
 # FeedForm Malawi — Architecture
 
-Status: Phase 0 (planning). Nothing below is implemented yet.
+Status: Phases 0 to 10 delivered; see DEVELOPMENT_PROGRESS.md for what is current. Some wording below dates from the design stage.
 
 ## 1. Goals and constraints
 - Deterministic, reproducible nutritional maths. No AI model is used in calculation or optimisation.
